@@ -21,6 +21,10 @@ repositories {
         url = "https://maven.sk89q.com/repo/"
     }
 
+    maven {
+        url "https://maven.enginehub.org/repo/"
+    }
+
     mavenCentral()
     jcenter()
 }
@@ -30,7 +34,8 @@ dependencies {
     compileOnly 'org.spigotmc:spigot-api:1.14.4-R0.1-SNAPSHOT'
     testCompile group: 'junit', name: 'junit', version: '4.12'
 
-    compile "com.sk89q.worldedit:worldedit-bukkit:7.0.1"
+    compileOnly "com.sk89q.worldedit:worldedit-bukkit:7.0.1"
+    compileOnly 'com.sk89q.worldguard:worldguard-bukkit:7.0.1-SNAPSHOT'
     compile fileTree(include: ['*.jar'], dir: 'libs')
 }
 

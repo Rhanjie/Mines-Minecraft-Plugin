@@ -1,5 +1,14 @@
 package com.github.rhanjie.mines.commands
 
+import com.sk89q.worldedit.bukkit.BukkitAdapter
+import com.sk89q.worldedit.math.BlockVector3
+import com.sk89q.worldedit.regions.CuboidRegion
+import com.sk89q.worldedit.regions.Region
+import com.sk89q.worldedit.world.World
+import com.sk89q.worldguard.WorldGuard
+import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
+import com.sk89q.worldguard.protection.regions.ProtectedRegion
+import com.sk89q.worldguard.protection.regions.RegionContainer
 import org.bukkit.ChatColor
 import org.bukkit.block.Biome
 import org.bukkit.command.Command
@@ -69,10 +78,22 @@ class PluginCommands : CommandExecutor {
         player.sendMessage("${ChatColor.GOLD} $biomeType")
 
         val world = player.world
-        val location = player.location.block
+        val location = player.location.block.location
         val biome = Biome.valueOf(biomeType)
 
-        world.setBiome(location.x, location.y, biome)
+        val instance = WorldGuard.getInstance()
+        val container = instance.platform.regionContainer
+        val regions = container.get(world as World) ?: return false
+
+        //BukkitAdapter.adapt(world)
+
+        val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
+        val secondPoint = BlockVector3.at(location.blockX + 50, 255, location.blockZ + 50)
+
+        val region = ProtectedCuboidRegion("mines_region", firstPoint, secondPoint)
+        regions.addRegion(region)
+
+        world.setBiome(location.blockX, location.blockZ, biome)
 
         player.sendMessage("${ChatColor.GREEN} Stworzono nowy region!")
         return true
