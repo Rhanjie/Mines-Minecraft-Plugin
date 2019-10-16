@@ -28,11 +28,11 @@ class ConfigManager {
             config.options().copyDefaults(true)
 
             //TODO: Add external mysql manager
-            config.addDefault("mysql.ip", "localhost")
-            config.addDefault("mysql.port", "3306")
-            config.addDefault("mysql.user", "root")
-            config.addDefault("mysql.password", "")
-            config.addDefault("mysql.database", "Mines")
+            config.addDefault("MySQL.Hostname", "localhost")
+            config.addDefault("MySQL.Port", "3306")
+            config.addDefault("MySQL.Database", "Mines")
+            config.addDefault("MySQL.Username", "root")
+            config.addDefault("MySQL.Password", "")
 
             Mines.access.saveConfig()
         }

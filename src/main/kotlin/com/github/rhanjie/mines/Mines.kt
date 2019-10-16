@@ -4,7 +4,7 @@ import com.github.rhanjie.mines.commands.PluginCommands
 import com.github.rhanjie.mines.utilities.ConfigManager
 import com.github.rhanjie.mines.utilities.TableManager
 import org.bukkit.plugin.java.JavaPlugin
-import us.siglerdev.sigler.MySQLManager
+//import us.siglerdev.sigler.MySQLManager
 
 class Mines : JavaPlugin() {
     companion object {
@@ -29,14 +29,14 @@ class Mines : JavaPlugin() {
 
     }
 
-    fun initMySQL() {
+    private fun initMySQL() {
         val hostname = config.getString("MySQL.Hostname")
         val port = config.getString("MySQL.Port")
         val database = config.getString("MySQL.Database")
         val username = config.getString("MySQL.Username")
         val password = config.getString("MySQL.Password")
 
-        MySQLManager.i.updateConnectionInfo(hostname, port, database, username, password)
+        //MySQLManager.i.updateConnectionInfo(hostname, port, database, username, password)
         var table = TableManager() //Means MySQL is enabled and we can go through with it
     }
 

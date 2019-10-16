@@ -1,8 +1,12 @@
 package com.github.rhanjie.mines.utilities
 
-import us.siglerdev.sigler.MySQLUtil
+//import us.siglerdev.sigler.MySQLUtil
 
-class TableManager : MySQLUtil() {
+class TableManager {
+
+}
+
+/*class TableManager : MySQLUtil() {
     init {
         tableName = "test_table"
 
@@ -20,4 +24,4 @@ class TableManager : MySQLUtil() {
     fun removeRecord(uuid: String) {
         this.runStatement("DELETE FROM $tableName WHERE player_uuid = ?", uuid)
     }
-}
+}*/
