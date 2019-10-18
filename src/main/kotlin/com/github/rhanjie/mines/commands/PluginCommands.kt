@@ -1,21 +1,14 @@
 package com.github.rhanjie.mines.commands
 
-import com.github.rhanjie.mines.utilities.MineRegionsTableManager
-import com.sk89q.worldedit.bukkit.BukkitAdapter
+import com.github.rhanjie.mines.utilities.database.MineRegionsTableManager
 import com.sk89q.worldedit.math.BlockVector3
-import com.sk89q.worldedit.regions.CuboidRegion
-import com.sk89q.worldedit.regions.Region
 import com.sk89q.worldedit.world.World
 import com.sk89q.worldguard.WorldGuard
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
-import com.sk89q.worldguard.protection.regions.ProtectedRegion
-import com.sk89q.worldguard.protection.regions.RegionContainer
 import com.songoda.kingdoms.Kingdoms
 import com.songoda.kingdoms.manager.managers.PlayerManager
-import com.songoda.kingdoms.objects.kingdom.Kingdom
 import org.bukkit.ChatColor
 import org.bukkit.Effect
-import org.bukkit.Material
 import org.bukkit.Material.*
 import org.bukkit.block.Biome
 import org.bukkit.command.Command
@@ -129,7 +122,7 @@ class PluginCommands : CommandExecutor {
         world.playEffect(blockLocation, Effect.SMOKE, null, 5)
 
         val minesListTable = MineRegionsTableManager()
-        minesListTable.addRegion(regionName, 0, firstPoint, secondPoint)
+        //minesListTable.addRegion(regionName, 0, firstPoint, secondPoint)
 
         player.sendMessage("${ChatColor.GREEN} Stworzono kopalnie krolestwa ${ChatColor.GOLD}${kingdom.name}!")
         return true
@@ -159,11 +152,11 @@ class PluginCommands : CommandExecutor {
         //TODO: Check if mine region is exist and get center position to remove block
 
         val minesListTable = MineRegionsTableManager()
-        val regionData = minesListTable.getMineRegion(regionName)
+        //val regionData = minesListTable.getMineRegion(regionName)
 
         //if (regionData)
 
-        minesListTable.removeRegion(regionName)
+        //minesListTable.removeRegion(regionName)
 
         player.sendMessage("${ChatColor.GREEN} Usunieto kopalnie krolestwa ${ChatColor.GOLD}${kingdom.name}!")
         return true

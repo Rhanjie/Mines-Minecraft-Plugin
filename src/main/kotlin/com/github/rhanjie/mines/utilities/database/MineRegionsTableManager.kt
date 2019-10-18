@@ -1,9 +1,10 @@
-package com.github.rhanjie.mines.utilities
+package com.github.rhanjie.mines.utilities.database
 
-import com.sk89q.worldedit.math.BlockVector3
-import us.siglerdev.sigler.MySQLUtil
+class MineRegionsTableManager {
 
-class MineRegionsTableManager : MySQLUtil() {
+}
+
+/*class MineRegionsTableManager : MySQLUtil() {
     init {
         tableName = "mines_region_table"
 
@@ -41,4 +42,4 @@ class MineRegionsTableManager : MySQLUtil() {
     fun getMineRegion(cuboidName: String): MutableList<Any> {
         return this.queryDatabase("SELECT * FROM $tableName WHERE cuboid_name = $cuboidName")
     }
-}
+}*/
