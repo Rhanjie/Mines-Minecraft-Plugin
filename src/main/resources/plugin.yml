@@ -2,7 +2,7 @@ name: Mines
 version: 1.0-SNAPSHOT
 author: RhAnjiE
 main: com.github.rhanjie.mines.Mines
-depend: [MySQLManager, FabledKingdoms, WorldEdit, WorldGuard]
+depend: [FabledKingdoms, WorldEdit, WorldGuard]
 
 commands:
   mines:

@@ -11,7 +11,8 @@ class Mines : JavaPlugin() {
         lateinit var version: String
     }
 
-    private lateinit var databaseManager: DatabaseManager
+    lateinit var databaseManager: DatabaseManager
+        private set
 
     override fun onEnable() {
         access = this
@@ -36,7 +37,24 @@ class Mines : JavaPlugin() {
             return
         }
 
-        this.connectToDatabase()
+        if (!this.connectToDatabase()) {
+            System.err.println("Cannot load to mysql database!")
+            this.pluginLoader.disablePlugin(this)
+
+            return
+        }
+
+        //TODO: Check kingdoms plugin's database and replace <SET_UP_THIS>
+        val createLockedObjectsListTable =
+            "CREATE TABLE IF NOT EXISTS mine_regions(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
+            "region_name varchar(40) not null, kingdom_id integer not null, world_uuid varchar(255) NOT NULL, " +
+            "first_point_x int NOT NULL, first_point_y int NOT NULL, first_point_z int NOT NULL, " +
+            "second_point_x int NOT NULL, second_point_y int NOT NULL, second_point_z int NOT NULL, " +
+            "created_at datetime NOT NULL, " +
+            "KEY kingdom_id (kingdom_id), FOREIGN KEY (kingdom_id) REFERENCES <SET_UP_THIS>(id)) " +
+            "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+
+        databaseManager.updateQuery().setQuery(createLockedObjectsListTable)!!.execute()
     }
 
     private fun registerCommands() {
@@ -59,10 +77,9 @@ class Mines : JavaPlugin() {
 
             return false
         }
-
     }
 
-    private fun connectToDatabase() {
+    private fun connectToDatabase(): Boolean {
         val hostname = config.getString("MySQL.Hostname")
         val port = config.getString("MySQL.Port")
         val database = config.getString("MySQL.Database")
@@ -70,9 +87,11 @@ class Mines : JavaPlugin() {
         val password = config.getString("MySQL.Password")
 
         if (hostname == null || port == null || database == null || username == null || password == null)
-            return
+            return false
 
         val connectionString = "jdbc:mysql://$hostname:$port/$database"
         databaseManager = DatabaseManager(connectionString, username, password)
+
+        return true
     }
 }
