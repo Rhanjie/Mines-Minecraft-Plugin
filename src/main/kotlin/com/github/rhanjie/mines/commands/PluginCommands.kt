@@ -36,7 +36,6 @@ class PluginCommands : CommandExecutor {
             else -> sender.sendMessage("${ChatColor.RED}Nieznana komenda!")
         }
 
-
         return false
     }
 
@@ -56,9 +55,13 @@ class PluginCommands : CommandExecutor {
     }
 
     private fun infoCommand(sender: CommandSender): Boolean {
+        //DO NOT MODIFY THIS METHOD
+
         val help = StringBuilder().apply {
             append("${ChatColor.GREEN}Mines 1.0-SNAPSHOT\n")
-            append("Author: ${ChatColor.GOLD}Marcin 'RhAnjiE' Dyla\n")
+            append("Author:   ${ChatColor.GOLD}Marcin 'RhAnjiE' Dyla\n")
+            append("Github:   ${ChatColor.GOLD}https://github.com/Rhanjie")
+            append("Linkedin: ${ChatColor.GOLD}https://linkedin.com/in/rhanjie/")
         }
 
         sender.sendMessage(help.toString())
@@ -73,61 +76,52 @@ class PluginCommands : CommandExecutor {
         }
 
         val player: Player = sender
+        val world = player.world
+
+        //FABLED KINGDOMS VARIABLES
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
 
-        //if (kingdom == null || !kingdomPlayer.rank.isHigherOrEqualTo(kingdom.permissionsInfo.sethome)) {
         if (kingdom == null || kingdom.king != player.uniqueId) {
             player.sendMessage("${ChatColor.RED} Nie możesz założyć kopalni nie będąc zarządcą królestwa!")
 
             return false
         }
 
-        //TODO: Check if mine is exist
-        //TODO: Check if is not any exist region here
+        //WORLD GUARD VARIABLES
+        val instance = WorldGuard.getInstance()
+        val container = instance.platform.regionContainer
 
-        if (args.size == 1) {
-            player.sendMessage("${ChatColor.RED} Musisz podać biom!")
+        val regions = container.get(BukkitAdapter.adapt(world)) ?: return false
+        val regionName = "${kingdom.kingdomName}_mine_region"
+
+        if (regions.hasRegion(regionName)) {
+            player.sendMessage("${ChatColor.RED} Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED}istnieje!")
 
             return false
         }
 
-        val biomeType = args[1]
+        //TODO: Check if is not any exist region here
 
-        player.sendMessage("${ChatColor.GOLD} $biomeType")
-
-        val world = player.world
         val location = player.getTargetBlock(null, 10).location
-        val biome: Biome = Biome.valueOf(biomeType)
-
-        val instance = WorldGuard.getInstance()
-        val container = instance.platform.regionContainer
-        //TODO: Cannot be cast
-
-        val regions = container.get(BukkitAdapter.adapt(world)) ?: return false
-
-        //BukkitAdapter.adapt(world)
-
         val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
         val secondPoint = BlockVector3.at(location.blockX + 50, world.maxHeight, location.blockZ + 50)
-
-        val regionName = "${kingdom.kingdomName}_mine_region"
 
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
         regions.addRegion(region)
 
-        world.setBiome(location.blockX, location.blockZ, biome)
+        if (args.size > 1) {
+            val biomeType = args[1]
 
-        val blockLocation = location
-        blockLocation.y += 1
-        blockLocation.block.type = BEDROCK
+            player.sendMessage("${ChatColor.GOLD} $biomeType")
 
-        //world.playEffect(blockLocation, Effect.SMOKE, null, 5)
-        world.strikeLightning(blockLocation)
+            val biome: Biome = Biome.valueOf(biomeType)
+            world.setBiome(location.blockX, location.blockZ, biome)
+        }
 
-        val minesListTable = MineRegionsTableManager()
-        //minesListTable.addRegion(regionName, 0, firstPoint, secondPoint)
+        location.y += 1
+        location.block.type = BEDROCK
 
         val databaseManager = Mines.access.databaseManager
         val preparedStatement = databaseManager.updateQuery().setQuery(
@@ -144,8 +138,7 @@ class PluginCommands : CommandExecutor {
         }
 
         preparedStatement.setString(1, regionName)
-        //TODO: Get kingdom id
-        preparedStatement.setString(2, world.uid.toString())
+        preparedStatement.setString(2, kingdom.kingdomUuid.toString())
         preparedStatement.setString(3, world.uid.toString())
         preparedStatement.setInt(4, firstPoint.x)
         preparedStatement.setInt(5, firstPoint.y)
@@ -160,6 +153,7 @@ class PluginCommands : CommandExecutor {
         return true
     }
 
+    //TODO: Not finished yet
     private fun removeCommand(sender: CommandSender): Boolean {
         if (sender !is Player) {
             sender.sendMessage("${ChatColor.RED} Tej komendy może używać tylko gracz!")
@@ -172,7 +166,6 @@ class PluginCommands : CommandExecutor {
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
 
-        //if (kingdom == null || !kingdomPlayer.rank.isHigherOrEqualTo(kingdom.permissionsInfo.sethome)) {
         if (kingdom == null || kingdom.king != player.uniqueId) {
             player.sendMessage("${ChatColor.RED} Nie możesz założyć kopalni nie będąc zarządcą królestwa!")
 

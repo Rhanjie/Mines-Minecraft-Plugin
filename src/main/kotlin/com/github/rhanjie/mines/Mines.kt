@@ -44,8 +44,7 @@ class Mines : JavaPlugin() {
             return
         }
 
-        //TODO: Check kingdoms plugin's database and replace <SET_UP_THIS>
-        val createLockedObjectsListTable =
+        val createMineRegionsListTable =
             "CREATE TABLE IF NOT EXISTS mine_regions(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
             "region_name varchar(40) not null, kingdom_id varchar(40) not null, world_uuid varchar(255) NOT NULL, " +
             "first_point_x int NOT NULL, first_point_y int NOT NULL, first_point_z int NOT NULL, " +
@@ -53,7 +52,26 @@ class Mines : JavaPlugin() {
             "created_at datetime NOT NULL, " +
             "KEY kingdom_id (kingdom_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
-        databaseManager.updateQuery().setQuery(createLockedObjectsListTable)!!.execute()
+        databaseManager.updateQuery().setQuery(createMineRegionsListTable)!!.execute()
+
+        val createMineCraftingsListTable =
+            "CREATE TABLE IF NOT EXISTS mine_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
+            "region_id int not null, kingdom_id varchar(40) not null, world_uuid varchar(255) NOT NULL, " +
+            "first_point_x int NOT NULL, first_point_y int NOT NULL, first_point_z int NOT NULL, " +
+            "second_point_x int NOT NULL, second_point_y int NOT NULL, second_point_z int NOT NULL, " +
+            "created_at datetime NOT NULL, " +
+            "KEY region_id (region_id), FOREIGN KEY (region_id) REFERENCES mine_regions(id))" +
+            "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+
+        databaseManager.updateQuery().setQuery(createMineCraftingsListTable)!!.execute()
+
+        val createMineCraftingRecipesListTable =
+            "CREATE TABLE IF NOT EXISTS mine_crafting_recipes(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
+            "crafting_id int not null, " +
+            "KEY crafting_id (crafting_id), FOREIGN KEY (crafting_id) REFERENCES mine_craftings(id))" +
+            "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+
+        databaseManager.updateQuery().setQuery(createMineCraftingRecipesListTable)!!.execute()
     }
 
     private fun registerCommands() {

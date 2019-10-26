@@ -27,12 +27,18 @@ class ConfigManager {
         private fun createDefaultConfigIfNotExist() {
             config.options().copyDefaults(true)
 
-            //TODO: Add external mysql manager
             config.addDefault("MySQL.Hostname", "localhost")
             config.addDefault("MySQL.Port", "3306")
             config.addDefault("MySQL.Database", "Mines")
             config.addDefault("MySQL.Username", "root")
             config.addDefault("MySQL.Password", "")
+
+            config.addDefault("Mine.Width", 100)
+            config.addDefault("Mine.Height", 100)
+            config.addDefault("Mine.CreateCost", 200)
+            config.addDefault("Mine.Tax", 50)
+
+            config.addDefault("Mine.Tax", 50)
 
             Mines.access.saveConfig()
         }
