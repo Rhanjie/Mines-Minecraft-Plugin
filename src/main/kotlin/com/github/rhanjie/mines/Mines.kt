@@ -47,12 +47,11 @@ class Mines : JavaPlugin() {
         //TODO: Check kingdoms plugin's database and replace <SET_UP_THIS>
         val createLockedObjectsListTable =
             "CREATE TABLE IF NOT EXISTS mine_regions(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "region_name varchar(40) not null, kingdom_id integer not null, world_uuid varchar(255) NOT NULL, " +
+            "region_name varchar(40) not null, kingdom_id varchar(40) not null, world_uuid varchar(255) NOT NULL, " +
             "first_point_x int NOT NULL, first_point_y int NOT NULL, first_point_z int NOT NULL, " +
             "second_point_x int NOT NULL, second_point_y int NOT NULL, second_point_z int NOT NULL, " +
             "created_at datetime NOT NULL, " +
-            "KEY kingdom_id (kingdom_id), FOREIGN KEY (kingdom_id) REFERENCES <SET_UP_THIS>(id)) " +
-            "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+            "KEY kingdom_id (kingdom_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createLockedObjectsListTable)!!.execute()
     }

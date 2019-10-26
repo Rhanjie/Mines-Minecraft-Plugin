@@ -2,6 +2,7 @@ package com.github.rhanjie.mines.commands
 
 import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.database.MineRegionsTableManager
+import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldedit.world.World
 import com.sk89q.worldguard.WorldGuard
@@ -102,12 +103,14 @@ class PluginCommands : CommandExecutor {
 
         val instance = WorldGuard.getInstance()
         val container = instance.platform.regionContainer
-        val regions = container.get(world as World) ?: return false
+        //TODO: Cannot be cast
+
+        val regions = container.get(BukkitAdapter.adapt(world)) ?: return false
 
         //BukkitAdapter.adapt(world)
 
         val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
-        val secondPoint = BlockVector3.at(location.blockX + 50, world.maxY, location.blockZ + 50)
+        val secondPoint = BlockVector3.at(location.blockX + 50, world.maxHeight, location.blockZ + 50)
 
         val regionName = "${kingdom.kingdomName}_mine_region"
 
@@ -120,7 +123,8 @@ class PluginCommands : CommandExecutor {
         blockLocation.y += 1
         blockLocation.block.type = BEDROCK
 
-        world.playEffect(blockLocation, Effect.SMOKE, null, 5)
+        //world.playEffect(blockLocation, Effect.SMOKE, null, 5)
+        world.strikeLightning(blockLocation)
 
         val minesListTable = MineRegionsTableManager()
         //minesListTable.addRegion(regionName, 0, firstPoint, secondPoint)
@@ -131,7 +135,7 @@ class PluginCommands : CommandExecutor {
             "first_point_x, first_point_y. first_point_z, " +
             "second_point_x, second_point_y, second_point_z, created_at) " +
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now()) " +
-            "ON DUPLICATE KEY UPDATE cuboid_name = cuboid_name")
+            "ON DUPLICATE KEY UPDATE region_name = region_name;")
 
         if (preparedStatement == null) {
             player.sendMessage("Cos sie popsulo. Zglos to adminowi")
@@ -141,7 +145,7 @@ class PluginCommands : CommandExecutor {
 
         preparedStatement.setString(1, regionName)
         //TODO: Get kingdom id
-        preparedStatement.setInt(2, 1)
+        preparedStatement.setString(2, world.uid.toString())
         preparedStatement.setString(3, world.uid.toString())
         preparedStatement.setInt(4, firstPoint.x)
         preparedStatement.setInt(5, firstPoint.y)
