@@ -1,23 +1,23 @@
 package com.github.rhanjie.mines.commands
 
 import com.github.rhanjie.mines.Mines
+import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.github.rhanjie.mines.utilities.database.MineRegionsTableManager
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
-import com.sk89q.worldedit.world.World
 import com.sk89q.worldguard.WorldGuard
+import com.sk89q.worldguard.domains.DefaultDomain
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
-import com.songoda.kingdoms.main.Kingdoms
+import com.sk89q.worldguard.protection.regions.ProtectedRegion
 import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.ChatColor
-import org.bukkit.Effect
-import org.bukkit.Material.*
+import org.bukkit.Material.BEDROCK
 import org.bukkit.block.Biome
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
-import java.lang.StringBuilder
+import java.util.*
 
 class PluginCommands : CommandExecutor {
     override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
@@ -29,7 +29,7 @@ class PluginCommands : CommandExecutor {
             "i", "info" -> return infoCommand(sender)
             "c", "create" -> return createCommand(sender, args)
             "r", "remove" -> return removeCommand(sender)
-            "cc", "create_crafting" -> return false
+            "ac", "add_crafting" -> return false
 
             //...
 
@@ -69,13 +69,10 @@ class PluginCommands : CommandExecutor {
     }
 
     private fun createCommand(sender: CommandSender, args: Array<out String>): Boolean {
-        if (sender !is Player) {
-            sender.sendMessage("${ChatColor.RED} Tej komendy może używać tylko gracz!")
-
+        if (!UsefulMethods.isPlayer(sender))
             return false
-        }
 
-        val player: Player = sender
+        val player = sender as Player
         val world = player.world
 
         //FABLED KINGDOMS VARIABLES
@@ -93,23 +90,47 @@ class PluginCommands : CommandExecutor {
         val instance = WorldGuard.getInstance()
         val container = instance.platform.regionContainer
 
-        val regions = container.get(BukkitAdapter.adapt(world)) ?: return false
+        val regionsManager = container.get(BukkitAdapter.adapt(world)) ?: return false
         val regionName = "${kingdom.kingdomName}_mine_region"
 
-        if (regions.hasRegion(regionName)) {
+        if (regionsManager.hasRegion(regionName)) {
             player.sendMessage("${ChatColor.RED} Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED}istnieje!")
 
             return false
         }
 
-        //TODO: Check if is not any exist region here
-
         val location = player.getTargetBlock(null, 10).location
         val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
         val secondPoint = BlockVector3.at(location.blockX + 50, world.maxHeight, location.blockZ + 50)
 
+        player.sendMessage("List of regionsManager: ${regionsManager.size()}")
+        //TODO: Check if is not any exist region here
+        /*if (!UsefulMethods.checkIfAreaHasNoRegions(regionsManager, firstPoint, secondPoint)) {
+            player.sendMessage("${ChatColor.RED}W pobliżu jest już zajęty region. Znajdź inne miejsce pod kopalnię!")
+
+            return false
+        }*/
+
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
-        regions.addRegion(region)
+        regionsManager.addRegion(region)
+
+        val regions = ArrayList<ProtectedRegion>(regionsManager.regions.values)
+        val overlappingRegions = region.getIntersectingRegions(regions)
+
+        //TODO: Check if is not any exist region here (not tested yet)
+        if (overlappingRegions.size > 0) {
+            player.sendMessage("${ChatColor.RED}W pobliżu jest już zajęty region. Znajdź inne miejsce pod kopalnię!")
+
+            return false
+        }
+
+        //TODO: Add city members to region as a method (not tested yet)
+        val playerDomain: DefaultDomain = DefaultDomain()
+        for (memberUuid in kingdom.membersList) {
+            playerDomain.addPlayer(memberUuid)
+        }
+
+        region.members = playerDomain
 
         if (args.size > 1) {
             val biomeType = args[1]
@@ -155,13 +176,10 @@ class PluginCommands : CommandExecutor {
 
     //TODO: Not finished yet
     private fun removeCommand(sender: CommandSender): Boolean {
-        if (sender !is Player) {
-            sender.sendMessage("${ChatColor.RED} Tej komendy może używać tylko gracz!")
-
+        if (!UsefulMethods.isPlayer(sender))
             return false
-        }
 
-        val player: Player = sender
+        val player = sender as Player
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
@@ -184,6 +202,12 @@ class PluginCommands : CommandExecutor {
         //minesListTable.removeRegion(regionName)
 
         player.sendMessage("${ChatColor.GREEN} Usunieto kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
+        return true
+    }
+
+    private fun addCrafting(sender: CommandSender, args: Array<out String>): Boolean {
+
+
         return true
     }
 }
