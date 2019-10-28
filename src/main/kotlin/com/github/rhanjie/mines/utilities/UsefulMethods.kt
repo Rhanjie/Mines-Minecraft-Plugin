@@ -1,5 +1,6 @@
 package com.github.rhanjie.mines.utilities
 
+import com.github.rhanjie.mines.Mines
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldguard.protection.managers.RegionManager
 import org.bukkit.ChatColor
@@ -18,14 +19,17 @@ class UsefulMethods {
             return true
         }
 
-        fun checkIfAreaHasNoRegions(regionManager: RegionManager, firstPosition: BlockVector3, secondPosition: BlockVector3) : Boolean {
-            /*for ((name, region) in regionManager.regions) {
-                for (point in region.points) {
-                    point.x > firstPosition.blockX
-                }
-            }*/
+        fun removeMineFromDatabase(regionName: String) {
+            val databaseManager = Mines.access.databaseManager
 
-            return true
+            val reoveCraftingRecipes = "DELETE FROM mine_crafting_recipes WHERE region_name = ${regionName};"
+            databaseManager.updateQuery().setQuery(reoveCraftingRecipes)!!.execute()
+
+            val reoveCraftingsFromMine = "DELETE FROM mine_craftings WHERE region_name = ${regionName};"
+            databaseManager.updateQuery().setQuery(reoveCraftingsFromMine)!!.execute()
+
+            val reoveMineRegion = "DELETE FROM mine_regions WHERE region_name = ${regionName};"
+            databaseManager.updateQuery().setQuery(reoveMineRegion)!!.execute()
         }
     }
 }

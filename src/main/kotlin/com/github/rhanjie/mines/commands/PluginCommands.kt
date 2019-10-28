@@ -2,7 +2,6 @@ package com.github.rhanjie.mines.commands
 
 import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.UsefulMethods
-import com.github.rhanjie.mines.utilities.database.MineRegionsTableManager
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldguard.WorldGuard
@@ -11,6 +10,7 @@ import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
 import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.ChatColor
+import org.bukkit.Material
 import org.bukkit.Material.BEDROCK
 import org.bukkit.block.Biome
 import org.bukkit.command.Command
@@ -24,12 +24,18 @@ class PluginCommands : CommandExecutor {
         if (args.size == 0)
             return helpCommand(sender)
 
+        if (!UsefulMethods.isPlayer(sender))
+            return false
+
+        val player = sender as Player
+
         when (args[0].toLowerCase()) {
-            "h", "help" -> return helpCommand(sender)
-            "i", "info" -> return infoCommand(sender)
-            "c", "create" -> return createCommand(sender, args)
-            "r", "remove" -> return removeCommand(sender)
-            "ac", "add_crafting" -> return false
+            "h", "help"             -> return helpCommand(player)
+            "i", "info"             -> return infoCommand(player)
+            "c", "create"           -> return createCommand(player, args)
+            "r", "remove"           -> return removeCommand(player)
+            "ac", "add_crafting"    -> return addCrafting(player, args)
+            "rc", "remove_crafting" -> return removeCrafting(player, args)
 
             //...
 
@@ -39,6 +45,7 @@ class PluginCommands : CommandExecutor {
         return false
     }
 
+    /*********************************************************/
     private fun helpCommand(sender: CommandSender): Boolean {
         val help = StringBuilder().apply {
             append("--- [LISTA KOMEND] ---\n")
@@ -47,6 +54,7 @@ class PluginCommands : CommandExecutor {
             append("${ChatColor.GREEN}/mines c / create\n")
             append("${ChatColor.GREEN}/mines r / remove\n")
             append("${ChatColor.RED}/mines cc / create_crafting\n")
+            append("${ChatColor.RED}/mines rc / remove_crafting\n")
 
         }
 
@@ -54,6 +62,7 @@ class PluginCommands : CommandExecutor {
         return true
     }
 
+    /*********************************************************/
     private fun infoCommand(sender: CommandSender): Boolean {
         //DO NOT MODIFY THIS METHOD
 
@@ -68,11 +77,8 @@ class PluginCommands : CommandExecutor {
         return true
     }
 
-    private fun createCommand(sender: CommandSender, args: Array<out String>): Boolean {
-        if (!UsefulMethods.isPlayer(sender))
-            return false
-
-        val player = sender as Player
+    /*********************************************************/
+    private fun createCommand(player: Player, args: Array<out String>): Boolean {
         val world = player.world
 
         //FABLED KINGDOMS VARIABLES
@@ -103,13 +109,14 @@ class PluginCommands : CommandExecutor {
         val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
         val secondPoint = BlockVector3.at(location.blockX + 50, world.maxHeight, location.blockZ + 50)
 
-        player.sendMessage("List of regionsManager: ${regionsManager.size()}")
-        //TODO: Check if is not any exist region here
-        /*if (!UsefulMethods.checkIfAreaHasNoRegions(regionsManager, firstPoint, secondPoint)) {
-            player.sendMessage("${ChatColor.RED}W pobliżu jest już zajęty region. Znajdź inne miejsce pod kopalnię!")
+        val mineCreateCost = Mines.access.config.getInt("Mine.CreateCost")
+        if (kingdom.resourcepoints < mineCreateCost) {
+            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie kopalni!!")
 
             return false
-        }*/
+        }
+
+        kingdom.resourcepoints -= mineCreateCost
 
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
         regionsManager.addRegion(region)
@@ -118,14 +125,17 @@ class PluginCommands : CommandExecutor {
         val overlappingRegions = region.getIntersectingRegions(regions)
 
         //TODO: Check if is not any exist region here (not tested yet)
+        player.sendMessage("List of regions: ${regionsManager.size()}")
+        player.sendMessage("List of overlappingRegions: ${overlappingRegions.size}")
         if (overlappingRegions.size > 0) {
             player.sendMessage("${ChatColor.RED}W pobliżu jest już zajęty region. Znajdź inne miejsce pod kopalnię!")
 
+            regionsManager.removeRegion(regionName)
             return false
         }
 
         //TODO: Add city members to region as a method (not tested yet)
-        val playerDomain: DefaultDomain = DefaultDomain()
+        val playerDomain = DefaultDomain()
         for (memberUuid in kingdom.membersList) {
             playerDomain.addPlayer(memberUuid)
         }
@@ -174,12 +184,12 @@ class PluginCommands : CommandExecutor {
         return true
     }
 
-    //TODO: Not finished yet
-    private fun removeCommand(sender: CommandSender): Boolean {
-        if (!UsefulMethods.isPlayer(sender))
-            return false
+    /*********************************************************/
+    //TODO: Not tested yet
+    private fun removeCommand(player: Player): Boolean {
+        val world = player.world
 
-        val player = sender as Player
+        //FABLED KINGDOMS VARIABLES
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
@@ -190,24 +200,62 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
+        //WORLD GUARD VARIABLES
+        val instance = WorldGuard.getInstance()
+        val container = instance.platform.regionContainer
+
+        val regionsManager = container.get(BukkitAdapter.adapt(world)) ?: return false
         val regionName = "${kingdom.kingdomName}_mine_region"
 
-        //TODO: Check if mine region is exist and get center position to remove block
+        if (!regionsManager.hasRegion(regionName)) {
+            player.sendMessage("${ChatColor.RED} Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED} nie istnieje!")
 
-        val minesListTable = MineRegionsTableManager()
-        //val regionData = minesListTable.getMineRegion(regionName)
+            return false
+        }
 
-        //if (regionData)
+        //TODO: Add protection against accidental deletion
+        regionsManager.removeRegion(regionName)
 
-        //minesListTable.removeRegion(regionName)
+        //TODO: Remove from database (not tested yet)
+        UsefulMethods.removeMineFromDatabase(regionName)
+
+        //TODO: Remove block
 
         player.sendMessage("${ChatColor.GREEN} Usunieto kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
         return true
     }
 
-    private fun addCrafting(sender: CommandSender, args: Array<out String>): Boolean {
+    /*********************************************************/
+    private fun addCrafting(player: Player, args: Array<out String>): Boolean {
+        val world = player.world
 
+        //FABLED KINGDOMS VARIABLES
+        val playerManager = GameManagement.getPlayerManager()
+        val kingdomPlayer = playerManager.getSession(player)
+        val kingdom = kingdomPlayer.kingdom
 
+        if (kingdom == null || kingdom.king != player.uniqueId) {
+            player.sendMessage("${ChatColor.RED} Nie możesz utworzyc strefy rzemieslniczej nie będąc zarządcą królestwa!")
+
+            return false
+        }
+
+        //TODO: Check if position will be on the mine region
+
+        for (recipeName in args) {
+            val materialsList = Mines.access.config.getStringList("Recipes.$recipeName")
+
+            for (materialType in materialsList) {
+                val material = Material.valueOf(materialType)
+
+                //TODO: Register materials in database
+            }
+        }
+
+        return true
+    }
+
+    private fun removeCrafting(player: Player, args: Array<out String>): Boolean {
         return true
     }
 }

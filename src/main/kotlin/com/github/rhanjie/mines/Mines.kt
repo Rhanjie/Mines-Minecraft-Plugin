@@ -67,7 +67,7 @@ class Mines : JavaPlugin() {
 
         val createMineCraftingRecipesListTable =
             "CREATE TABLE IF NOT EXISTS mine_crafting_recipes(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "crafting_id int not null, " +
+            "crafting_id int not null, region_id int not null, " +
             "KEY crafting_id (crafting_id), FOREIGN KEY (crafting_id) REFERENCES mine_craftings(id))" +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
