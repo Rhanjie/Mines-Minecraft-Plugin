@@ -3,6 +3,7 @@ package com.github.rhanjie.mines.utilities
 import com.github.rhanjie.mines.Mines
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldguard.protection.managers.RegionManager
+import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.ChatColor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -17,6 +18,10 @@ class UsefulMethods {
             }
 
             return true
+        }
+
+        fun addNewMine(regionName: String) {
+
         }
 
         fun removeMineFromDatabase(regionName: String) {

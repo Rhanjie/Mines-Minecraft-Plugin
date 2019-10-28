@@ -38,7 +38,8 @@ class ConfigManager {
             config.addDefault("Mine.CreateCost", 200)
             config.addDefault("Mine.Tax", 50)
 
-            config.addDefault("Recipes.TestRecipe", listOf("OAK_PLANTS", "SPRUCE_PLANKS", "STICK", "WOODEN_DOOR"))
+            config.addDefault("Recipes.TestRecipe",
+                mapOf("OAK_PLANTS" to 5, "SPRUCE_PLANKS" to 5, "STICK" to 2, "WOODEN_DOOR" to 60))
 
             Mines.access.saveConfig()
         }

@@ -18,6 +18,9 @@ import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.util.*
+import org.bukkit.configuration.ConfigurationSection
+
+
 
 class PluginCommands : CommandExecutor {
     override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
@@ -240,13 +243,22 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Check if position will be on the mine region
+        //TODO: Check if position is in the mine region
 
         for (recipeName in args) {
-            val materialsList = Mines.access.config.getStringList("Recipes.$recipeName")
+            val section = Mines.access.config.getConfigurationSection("Recipes.$recipeName")
 
-            for (materialType in materialsList) {
-                val material = Material.valueOf(materialType)
+            if (section == null) {
+                player.sendMessage("${ChatColor.RED}Nie znaleziono zestawu przepisów o nazwie ${ChatColor.WHITE}'$recipeName'")
+
+                continue
+            }
+
+            val materialsList = section.getValues(false)
+            for ((materialType, cooldown) in materialsList) {
+                val material = Material.valueOf(materialType as String)
+
+                player.sendMessage("Debug: $recipeName: $materialType and $cooldown")
 
                 //TODO: Register materials in database
             }
