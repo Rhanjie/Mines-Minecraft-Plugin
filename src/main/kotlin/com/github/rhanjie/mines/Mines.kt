@@ -1,10 +1,13 @@
 package com.github.rhanjie.mines
 
 import com.github.rhanjie.mines.commands.PluginCommands
+import com.github.rhanjie.mines.listeners.ClickCraftingListener
 import com.github.rhanjie.mines.listeners.CraftListener
 import com.github.rhanjie.mines.utilities.ConfigManager
+import com.github.rhanjie.mines.utilities.cache.MineRegion
 import com.github.rhanjie.mines.utilities.database.DatabaseManager
 import org.bukkit.plugin.java.JavaPlugin
+import javax.xml.stream.Location
 
 class Mines : JavaPlugin() {
     companion object {
@@ -14,6 +17,8 @@ class Mines : JavaPlugin() {
 
     lateinit var databaseManager: DatabaseManager
         private set
+
+    val mineRegions = mutableMapOf<String, MineRegion>()
 
     override fun onEnable() {
         access = this
@@ -82,6 +87,7 @@ class Mines : JavaPlugin() {
     private fun registerListeners() {
         val manager = this.server.pluginManager
 
+        manager.registerEvents(ClickCraftingListener(), this)
         manager.registerEvents(CraftListener(), this)
     }
 

@@ -1,6 +1,8 @@
 package com.github.rhanjie.mines.listeners
 
+import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.UsefulMethods
+import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.ChatColor
 import org.bukkit.Location
 import org.bukkit.Material
@@ -38,14 +40,51 @@ class CraftListener: Listener {
         if (block.type != Material.CRAFTING_TABLE)
             return
 
+        //FABLED KINGDOMS VARIABLES
+        val playerManager = GameManagement.getPlayerManager()
+        val kingdomPlayer = playerManager.getSession(player)
+        val kingdom = kingdomPlayer.kingdom
+
+        if (kingdom == null) {
+            event.isCancelled = true
+            return
+        }
+
         val result = UsefulMethods.getCraftingFromLocation(block.location)
+        if (result == null) {
+            event.isCancelled = true
 
-        result ?: return
+            return
+        }
 
-        player.sendMessage(result.getString("region_name"))
-        //TODO: Check if player can create that item (kingdom member, use suitable registed crafting table)
+        val regionName = "${kingdom.kingdomName}_mine_region"
+        val craftingRegionName =result.getString("region_name")
+        player.sendMessage("$craftingRegionName vs $regionName")
+
+        if (craftingRegionName != regionName) {
+            player.sendMessage("Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
+            event.isCancelled = true
+
+            return
+        }
+
+        /*val instance = Mines.access
+        val regionName = "${kingdom.kingdomName}_mine_region"
+        if (!instance.mineRegions.containsKey(regionName)) {
+            val result = UsefulMethods.getCraftingFromLocation(block.location)
+
+            result ?: return
+
+            player.sendMessage(result.getString("region_name") + " vs $regionName")
+
+            instance.mineRegions[]
+            //TODO: Add new mine region element
+        }
+
+        val region = instance.mineRegions[kingdom.kingdomName]*/
+
+        //TODO: Check if crafting table has current material
         //TODO: Check if player has no crafting cooldown
-
         //TODO: If created item, add cooldown
 
         val item = ItemStack(Material.STICK)
