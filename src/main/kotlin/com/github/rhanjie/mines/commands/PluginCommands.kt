@@ -56,7 +56,7 @@ class PluginCommands : CommandExecutor {
             append("${ChatColor.GREEN}/mines info\n")
             append("${ChatColor.GREEN}/mines c / create\n")
             append("${ChatColor.GREEN}/mines r / remove\n")
-            append("${ChatColor.RED}/mines cc / create_crafting\n")
+            append("${ChatColor.GREEN}/mines ac / create_crafting\n")
             append("${ChatColor.RED}/mines rc / remove_crafting\n")
 
         }
@@ -70,10 +70,10 @@ class PluginCommands : CommandExecutor {
         //DO NOT MODIFY THIS METHOD
 
         val help = StringBuilder().apply {
-            append("${ChatColor.GREEN}Mines 1.0-SNAPSHOT\n")
-            append("Author:   ${ChatColor.GOLD}Marcin 'RhAnjiE' Dyla\n")
-            append("Github:   ${ChatColor.GOLD}https://github.com/Rhanjie")
-            append("Linkedin: ${ChatColor.GOLD}https://linkedin.com/in/rhanjie/")
+            append("${ChatColor.GREEN}-------- Mines 1.0-SNAPSHOT --------\n")
+            append("${ChatColor.GOLD}Author: ${ChatColor.WHITE}Marcin 'RhAnjiE' Dyla\n")
+            append("${ChatColor.GOLD}Github: ${ChatColor.WHITE}https://github.com/Rhanjie\n")
+            append("${ChatColor.GOLD}Linkedin: ${ChatColor.WHITE}https://linkedin.com/in/rhanjie/\n")
         }
 
         sender.sendMessage(help.toString())
@@ -119,8 +119,6 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        kingdom.resourcepoints -= mineCreateCost
-
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
         regionsManager.addRegion(region)
 
@@ -130,12 +128,14 @@ class PluginCommands : CommandExecutor {
         //TODO: Check if is not any exist region here (not tested yet)
         player.sendMessage("List of regions: ${regionsManager.size()}")
         player.sendMessage("List of overlappingRegions: ${overlappingRegions.size}")
-        if (overlappingRegions.size > 0) {
+        if (overlappingRegions.size > 1) {
             player.sendMessage("${ChatColor.RED}W pobliżu jest już zajęty region. Znajdź inne miejsce pod kopalnię!")
 
             regionsManager.removeRegion(regionName)
             return false
         }
+
+        kingdom.resourcepoints -= mineCreateCost
 
         //TODO: Add city members to region as a method (not tested yet)
         val playerDomain = DefaultDomain()
@@ -150,38 +150,14 @@ class PluginCommands : CommandExecutor {
 
             player.sendMessage("${ChatColor.GOLD} $biomeType")
 
-            val biome: Biome = Biome.valueOf(biomeType)
+            val biome: Biome = Biome.valueOf(biomeType.toUpperCase())
             world.setBiome(location.blockX, location.blockZ, biome)
         }
 
         location.y += 1
         location.block.type = BEDROCK
 
-        val databaseManager = Mines.access.databaseManager
-        val preparedStatement = databaseManager.updateQuery().setQuery(
-            "INSERT INTO mine_regions (region_name, kingdom_id, world_uuid, " +
-            "first_point_x, first_point_y. first_point_z, " +
-            "second_point_x, second_point_y, second_point_z, created_at) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now()) " +
-            "ON DUPLICATE KEY UPDATE region_name = region_name;")
-
-        if (preparedStatement == null) {
-            player.sendMessage("Cos sie popsulo. Zglos to adminowi")
-
-            return false
-        }
-
-        preparedStatement.setString(1, regionName)
-        preparedStatement.setString(2, kingdom.kingdomUuid.toString())
-        preparedStatement.setString(3, world.uid.toString())
-        preparedStatement.setInt(4, firstPoint.x)
-        preparedStatement.setInt(5, firstPoint.y)
-        preparedStatement.setInt(6, firstPoint.z)
-        preparedStatement.setInt(7, secondPoint.x)
-        preparedStatement.setInt(8, secondPoint.y)
-        preparedStatement.setInt(9, secondPoint.z)
-
-        preparedStatement.execute()
+        UsefulMethods.addNewMine(regionName, kingdom.kingdomUuid.toString(), world.uid.toString(), firstPoint, secondPoint)
 
         player.sendMessage("${ChatColor.GREEN} Stworzono kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
         return true
@@ -230,8 +206,6 @@ class PluginCommands : CommandExecutor {
 
     /*********************************************************/
     private fun addCrafting(player: Player, args: Array<out String>): Boolean {
-        val world = player.world
-
         //FABLED KINGDOMS VARIABLES
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
@@ -245,7 +219,10 @@ class PluginCommands : CommandExecutor {
 
         //TODO: Check if position is in the mine region
 
-        for (recipeName in args) {
+        val materialsMap = mutableMapOf<String, Int>()
+
+        val otherArgs = args.drop(0)
+        for (recipeName in otherArgs) {
             val section = Mines.access.config.getConfigurationSection("Recipes.$recipeName")
 
             if (section == null) {
@@ -256,18 +233,33 @@ class PluginCommands : CommandExecutor {
 
             val materialsList = section.getValues(false)
             for ((materialType, cooldown) in materialsList) {
-                val material = Material.valueOf(materialType as String)
+                try {
+                    Material.valueOf(materialType.toUpperCase())
+                }
+
+                catch (exception: IllegalArgumentException) {
+                    player.sendMessage("[Debug] Nie znaleziono podanego materialu! ($materialType)")
+
+                    continue
+                }
 
                 player.sendMessage("Debug: $recipeName: $materialType and $cooldown")
-
-                //TODO: Register materials in database
+                materialsMap[materialType] = cooldown as Int
             }
         }
 
+        val regionName = "${kingdom.kingdomName}_mine_region"
+
+        val location = player.getTargetBlock(null, 10).location
+        val blockVector3 = BlockVector3.at(location.blockX, location.blockY, location.blockZ)
+
+        UsefulMethods.addNewCraftingWithMaterials(regionName, kingdom.kingdomUuid.toString(), blockVector3, materialsMap)
         return true
     }
 
     private fun removeCrafting(player: Player, args: Array<out String>): Boolean {
+        //TODO: Not finished yet
+
         return true
     }
 }

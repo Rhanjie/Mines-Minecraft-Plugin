@@ -38,7 +38,7 @@ class Mines : JavaPlugin() {
         }
 
         if (!this.connectToDatabase()) {
-            System.err.println("Cannot load to mysql database!")
+            System.err.println("Cannot load mysql database!")
             this.pluginLoader.disablePlugin(this)
 
             return
@@ -56,18 +56,18 @@ class Mines : JavaPlugin() {
 
         val createMineCraftingsListTable =
             "CREATE TABLE IF NOT EXISTS mine_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "region_id int not null, kingdom_id varchar(40) not null, world_uuid varchar(255) NOT NULL, " +
-            "first_point_x int NOT NULL, first_point_y int NOT NULL, first_point_z int NOT NULL, " +
-            "second_point_x int NOT NULL, second_point_y int NOT NULL, second_point_z int NOT NULL, " +
+            "region_id int not null, region_name varchar(40) not null, " +
+            "position_x int NOT NULL, position_y int NOT NULL, position_z int NOT NULL, " +
             "created_at datetime NOT NULL, " +
             "KEY region_id (region_id), FOREIGN KEY (region_id) REFERENCES mine_regions(id))" +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createMineCraftingsListTable)!!.execute()
 
+        //TODO: Remove table below and add json table in craftings list table
         val createMineCraftingRecipesListTable =
             "CREATE TABLE IF NOT EXISTS mine_crafting_recipes(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "material_name varchar(40) not null, cooldown int not null, crafting_id int not null, region_id int not null, " +
+            "crafting_id int not null, region_name varchar(40) not null, material_name varchar(40) not null, cooldown int not null, " +
             "KEY crafting_id (crafting_id), FOREIGN KEY (crafting_id) REFERENCES mine_craftings(id))" +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
