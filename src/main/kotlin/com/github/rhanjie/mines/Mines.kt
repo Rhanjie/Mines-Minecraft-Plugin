@@ -1,6 +1,7 @@
 package com.github.rhanjie.mines
 
 import com.github.rhanjie.mines.commands.PluginCommands
+import com.github.rhanjie.mines.listeners.CraftListener
 import com.github.rhanjie.mines.utilities.ConfigManager
 import com.github.rhanjie.mines.utilities.database.DatabaseManager
 import org.bukkit.plugin.java.JavaPlugin
@@ -79,7 +80,9 @@ class Mines : JavaPlugin() {
     }
 
     private fun registerListeners() {
+        val manager = this.server.pluginManager
 
+        manager.registerEvents(CraftListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {

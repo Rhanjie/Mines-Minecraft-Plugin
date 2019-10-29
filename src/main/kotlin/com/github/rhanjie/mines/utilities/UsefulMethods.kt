@@ -9,9 +9,12 @@ import org.bukkit.ChatColor
 import org.bukkit.Location
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import java.sql.ResultSet
 
 class UsefulMethods {
     companion object {
+        val databaseManager = Mines.access.databaseManager
+
         fun isPlayer(sender: CommandSender): Boolean {
             if (sender !is Player) {
                 sender.sendMessage("${ChatColor.RED} Tej komendy może używać tylko gracz!")
@@ -23,8 +26,6 @@ class UsefulMethods {
         }
 
         fun addNewMine(regionName: String, kingdomUuid: String, worldUuid: String, firstPoint: BlockVector3, secondPoint: BlockVector3) {
-            val databaseManager = Mines.access.databaseManager
-
             val query = databaseManager.updateQuery() as UpdateQuery
             val preparedStatement = query.setQuery(
                 "INSERT INTO mine_regions (region_name, kingdom_id, world_uuid, " +
@@ -50,8 +51,6 @@ class UsefulMethods {
         }
 
         fun addNewCraftingWithMaterials(regionName: String, kingdomUuid: String, location: BlockVector3, materials: Map<String, Int>) {
-            val databaseManager = Mines.access.databaseManager
-
             var preparedStatement = databaseManager.updateQuery().setQuery(
                 "INSERT INTO mine_craftings (region_id, region_name, " +
                 "position_x, position_y, position_z, created_at) " +
@@ -85,18 +84,9 @@ class UsefulMethods {
 
                 preparedStatement.execute()
             }
-
-            /*
-            CREATE TABLE IF NOT EXISTS mine_crafting_recipes(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "material_name varchar(40) not null, cooldown int not null, crafting_id int not null, region_name varchar(40) not null " +
-            "KEY crafting_id (crafting_id), FOREIGN KEY (crafting_id) REFERENCES mine_craftings(id))" +
-            "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
-             */
         }
 
         fun removeMineFromDatabase(regionName: String) {
-            val databaseManager = Mines.access.databaseManager
-
             val removeCraftingRecipes = "DELETE FROM mine_crafting_recipes WHERE region_name = ${regionName};"
             databaseManager.updateQuery().setQuery(removeCraftingRecipes)!!.execute()
 
@@ -105,6 +95,23 @@ class UsefulMethods {
 
             val reoveMineRegion = "DELETE FROM mine_regions WHERE region_name = ${regionName};"
             databaseManager.updateQuery().setQuery(reoveMineRegion)!!.execute()
+        }
+
+        fun getCraftingFromLocation(location: Location): ResultSet? {
+            val result: ResultSet
+
+            val query = databaseManager.selectQuery()
+            var preparedStatement = query.setQuery("SELECT * FROM mine_craftings" +
+                    "WHERE position_x = ? AND position_y = ? AND position_z = ?")
+
+            preparedStatement ?: return null
+            preparedStatement.setInt(1, location.blockX)
+            preparedStatement.setInt(1, location.blockY)
+            preparedStatement.setInt(1, location.blockZ)
+
+            query.execute()
+
+            return query.resultSet
         }
     }
 }
