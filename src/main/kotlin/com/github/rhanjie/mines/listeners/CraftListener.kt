@@ -50,18 +50,16 @@ class CraftListener: Listener {
             return
         }
 
-        val result = UsefulMethods.getCraftingFromLocation(block.location)
+        val result = UsefulMethods.getCraftingAndRegionDataFromLocation(block.location)
         if (result == null) {
             event.isCancelled = true
 
             return
         }
 
-        val regionName = "${kingdom.kingdomName}_mine_region"
-        val craftingRegionName =result.getString("region_name")
-        player.sendMessage("$craftingRegionName vs $regionName")
-
-        if (craftingRegionName != regionName) {
+        //val uuidOfCraftingTableOwner = UsefulMethods.getKingdomUuidFromCrafting(block.location)
+        val uuidOfCraftingTableOwner = result.getString("mine_regions.kingdom_id")
+        if (uuidOfCraftingTableOwner != kingdom.kingdomUuid.toString()) {
             player.sendMessage("Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
             event.isCancelled = true
 
@@ -83,16 +81,18 @@ class CraftListener: Listener {
 
         val region = instance.mineRegions[kingdom.kingdomName]*/
 
-        //TODO: Check if crafting table has current material
-        //TODO: Check if player has no crafting cooldown
-        //TODO: If created item, add cooldown
+        val craftingId = result.getInt("mine_craftings.id")
+        val materials = UsefulMethods.getMaterialsFromCraftingId(craftingId)
+        val itemType = (event.currentItem as ItemStack).type.toString()
 
-        val item = ItemStack(Material.STICK)
-
-        if ((event.currentItem as ItemStack) != item) {
+        if (!materials.containsKey(itemType)) {
+            player.sendMessage("${ChatColor.RED}W podanym stole rzemieślniczym nie możesz produkować danej rzeczy!")
             event.isCancelled = true
 
             return
         }
+
+        //TODO: Check if player has no crafting cooldown
+        //TODO: If created item, add cooldown
     }
 }

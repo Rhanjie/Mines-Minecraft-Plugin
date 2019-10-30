@@ -5,6 +5,7 @@ import com.github.rhanjie.mines.utilities.database.UpdateQuery
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldguard.protection.managers.RegionManager
 import com.songoda.kingdoms.manager.game.GameManagement
+import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Location
 import org.bukkit.command.CommandSender
@@ -98,10 +99,70 @@ class UsefulMethods {
         }
 
         fun getCraftingFromLocation(location: Location): ResultSet? {
-            val result: ResultSet
-
             val query = databaseManager.selectQuery()
-            var preparedStatement = query.setQuery("SELECT * FROM mine_craftings" +
+            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings" +
+                    "WHERE position_x = ? AND position_y = ? AND position_z = ?")
+
+            preparedStatement ?: return null
+            preparedStatement.setInt(1, location.blockX)
+            preparedStatement.setInt(1, location.blockY)
+            preparedStatement.setInt(1, location.blockZ)
+
+            query.execute()
+
+            return query.resultSet
+        }
+
+        fun getMaterialsFromCraftingId(craftingId: Int) : Map<String, Int> {
+            val query = databaseManager.selectQuery()
+            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings WHERE crafting_id = ?")
+
+            preparedStatement ?: return mapOf()
+            preparedStatement.setInt(1, craftingId)
+
+            query.execute()
+
+            val data = query.resultSet
+            data ?: return mapOf()
+
+            val materials = mutableMapOf<String, Int>()
+            while (data.next()) {
+                val name = data.getString("material_name")
+                val cooldown = data.getInt("cooldown")
+
+                materials[name] = cooldown
+            }
+
+            return materials
+        }
+
+        fun getKingdomUuidFromCrafting(location: Location): String {
+            val query = databaseManager.selectQuery()
+            val preparedStatement = query.setQuery("SELECT kingdom_id FROM mine_craftings" +
+                    "INNER JOIN mine_regions ON mine_craftings.region_id(mine_regions.id)" +
+                    "WHERE position_x = ? AND position_y = ? AND position_z = ?")
+
+            preparedStatement ?: return ""
+            preparedStatement.setInt(1, location.blockX)
+            preparedStatement.setInt(1, location.blockY)
+            preparedStatement.setInt(1, location.blockZ)
+
+            query.execute()
+
+            val data = query.resultSet
+            data ?: return ""
+
+            while (data.next()) {
+                return data.getString("kingdom_id")
+            }
+
+            return ""
+        }
+
+        fun getCraftingAndRegionDataFromLocation(location: Location): ResultSet? {
+            val query = databaseManager.selectQuery()
+            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings" +
+                    "INNER JOIN mine_regions ON mine_craftings.region_id(mine_regions.id)" +
                     "WHERE position_x = ? AND position_y = ? AND position_z = ?")
 
             preparedStatement ?: return null

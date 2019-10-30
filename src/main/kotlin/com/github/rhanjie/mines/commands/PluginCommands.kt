@@ -125,7 +125,7 @@ class PluginCommands : CommandExecutor {
         val regions = ArrayList<ProtectedRegion>(regionsManager.regions.values)
         val overlappingRegions = region.getIntersectingRegions(regions)
 
-        //TODO: Check if is not any exist region here (not tested yet)
+        //TODO: Check if is not any exist region here (need more tests)
         player.sendMessage("List of regions: ${regionsManager.size()}")
         player.sendMessage("List of overlappingRegions: ${overlappingRegions.size}")
         if (overlappingRegions.size > 1) {
