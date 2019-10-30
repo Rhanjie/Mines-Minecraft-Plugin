@@ -51,7 +51,7 @@ class CraftListener: Listener {
         }
 
         val result = UsefulMethods.getCraftingAndRegionDataFromLocation(block.location)
-        if (result == null) {
+        if (result == null || !result.next()) {
             event.isCancelled = true
 
             return

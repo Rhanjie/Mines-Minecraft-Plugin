@@ -1,5 +1,7 @@
 package com.github.rhanjie.mines.listeners
 
+import com.github.rhanjie.mines.utilities.UsefulMethods
+import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.Material
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -17,6 +19,29 @@ class ClickCraftingListener: Listener {
         if (event.action != Action.RIGHT_CLICK_BLOCK || block == null || block.type == Material.CRAFTING_TABLE)
             return
 
-        //TODO: If crafting is not registered or player is not specific kingdom member, just cancel
+        //FABLED KINGDOMS VARIABLES
+        val playerManager = GameManagement.getPlayerManager()
+        val kingdomPlayer = playerManager.getSession(player)
+        val kingdom = kingdomPlayer.kingdom
+
+        if (kingdom == null) {
+            event.isCancelled = true
+            return
+        }
+
+        val uuidOfCraftingTableOwner = UsefulMethods.getKingdomUuidFromCrafting(block.location)
+
+        if (uuidOfCraftingTableOwner.isEmpty()) {
+            event.isCancelled = true
+
+            return
+        }
+
+        if (uuidOfCraftingTableOwner != kingdom.kingdomUuid.toString()) {
+            player.sendMessage("Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
+            event.isCancelled = true
+
+            return
+        }
     }
 }
