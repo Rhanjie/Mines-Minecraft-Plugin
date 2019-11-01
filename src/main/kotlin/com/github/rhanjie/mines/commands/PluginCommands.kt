@@ -18,8 +18,6 @@ import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.util.*
-import org.bukkit.configuration.ConfigurationSection
-
 
 
 class PluginCommands : CommandExecutor {
@@ -221,7 +219,7 @@ class PluginCommands : CommandExecutor {
 
         val materialsMap = mutableMapOf<String, Int>()
 
-        val otherArgs = args.drop(0)
+        val otherArgs = args.drop(1)
         for (recipeName in otherArgs) {
             val section = Mines.access.config.getConfigurationSection("Recipes.$recipeName")
 
@@ -252,6 +250,8 @@ class PluginCommands : CommandExecutor {
 
         val location = player.getTargetBlock(null, 10).location
         val blockVector3 = BlockVector3.at(location.blockX, location.blockY, location.blockZ)
+
+        location.block.type = Material.CRAFTING_TABLE
 
         UsefulMethods.addNewCraftingWithMaterials(regionName, kingdom.kingdomUuid.toString(), blockVector3, materialsMap)
         return true

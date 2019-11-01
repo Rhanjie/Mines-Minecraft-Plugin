@@ -2,6 +2,7 @@ package com.github.rhanjie.mines.listeners
 
 import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.songoda.kingdoms.manager.game.GameManagement
+import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -16,7 +17,7 @@ class ClickCraftingListener: Listener {
         val player = event.player
         val block = event.clickedBlock
 
-        if (event.action != Action.RIGHT_CLICK_BLOCK || block == null || block.type == Material.CRAFTING_TABLE)
+        if (event.action != Action.RIGHT_CLICK_BLOCK || block == null || block.type != Material.CRAFTING_TABLE)
             return
 
         //FABLED KINGDOMS VARIABLES
@@ -30,15 +31,15 @@ class ClickCraftingListener: Listener {
         }
 
         val uuidOfCraftingTableOwner = UsefulMethods.getKingdomUuidFromCrafting(block.location)
-
         if (uuidOfCraftingTableOwner.isEmpty()) {
+            player.sendMessage("To tylko zwykły stół")
             event.isCancelled = true
 
             return
         }
 
         if (uuidOfCraftingTableOwner != kingdom.kingdomUuid.toString()) {
-            player.sendMessage("Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
+            player.sendMessage("${ChatColor.RED}Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
             event.isCancelled = true
 
             return

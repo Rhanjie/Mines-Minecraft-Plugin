@@ -2,7 +2,8 @@ name: Mines
 version: 1.0-SNAPSHOT
 author: RhAnjiE
 main: com.github.rhanjie.mines.Mines
-depend: [FabledKingdoms, WorldEdit, WorldGuard]
+api-version: 1.13
+depend: [WorldEdit, WorldGuard, FabledKingdoms]
 
 commands:
   mines:

@@ -138,14 +138,14 @@ class UsefulMethods {
 
         fun getKingdomUuidFromCrafting(location: Location): String {
             val query = databaseManager.selectQuery()
-            val preparedStatement = query.setQuery("SELECT kingdom_id FROM mine_craftings" +
-                    "INNER JOIN mine_regions ON mine_craftings.region_id(mine_regions.id)" +
+            val preparedStatement = query.setQuery("SELECT kingdom_id FROM mine_craftings " +
+                    "INNER JOIN mine_regions ON mine_craftings.region_id = mine_regions.id " +
                     "WHERE position_x = ? AND position_y = ? AND position_z = ?")
 
             preparedStatement ?: return ""
             preparedStatement.setInt(1, location.blockX)
-            preparedStatement.setInt(1, location.blockY)
-            preparedStatement.setInt(1, location.blockZ)
+            preparedStatement.setInt(2, location.blockY)
+            preparedStatement.setInt(3, location.blockZ)
 
             query.execute()
 
@@ -161,8 +161,8 @@ class UsefulMethods {
 
         fun getCraftingAndRegionDataFromLocation(location: Location): ResultSet? {
             val query = databaseManager.selectQuery()
-            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings" +
-                    "INNER JOIN mine_regions ON mine_craftings.region_id(mine_regions.id)" +
+            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings " +
+                    "INNER JOIN mine_regions ON mine_craftings.region_id = mine_regions.id " +
                     "WHERE position_x = ? AND position_y = ? AND position_z = ?")
 
             preparedStatement ?: return null

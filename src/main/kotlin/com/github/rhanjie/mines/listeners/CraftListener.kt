@@ -35,10 +35,9 @@ class CraftListener: Listener {
         }
 
         val player = event.whoClicked as Player
-        val block = (event.inventory.location as Location).block
-
-        if (block.type != Material.CRAFTING_TABLE)
-            return
+        //TODO: Get crafting table location
+        val block = (event.clickedInventory!!.location as Location).block
+        player.sendMessage("${block.type}")
 
         //FABLED KINGDOMS VARIABLES
         val playerManager = GameManagement.getPlayerManager()
@@ -66,24 +65,13 @@ class CraftListener: Listener {
             return
         }
 
-        /*val instance = Mines.access
-        val regionName = "${kingdom.kingdomName}_mine_region"
-        if (!instance.mineRegions.containsKey(regionName)) {
-            val result = UsefulMethods.getCraftingFromLocation(block.location)
-
-            result ?: return
-
-            player.sendMessage(result.getString("region_name") + " vs $regionName")
-
-            instance.mineRegions[]
-            //TODO: Add new mine region element
-        }
-
-        val region = instance.mineRegions[kingdom.kingdomName]*/
+        //TODO: Implement cache system to reduce mysql queries
 
         val craftingId = result.getInt("mine_craftings.id")
         val materials = UsefulMethods.getMaterialsFromCraftingId(craftingId)
         val itemType = (event.currentItem as ItemStack).type.toString()
+
+        player.sendMessage("$itemType vs ${materials.containsKey(itemType)}")
 
         if (!materials.containsKey(itemType)) {
             player.sendMessage("${ChatColor.RED}W podanym stole rzemieślniczym nie możesz produkować danej rzeczy!")
