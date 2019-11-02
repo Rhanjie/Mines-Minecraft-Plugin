@@ -249,11 +249,9 @@ class PluginCommands : CommandExecutor {
         val regionName = "${kingdom.kingdomName}_mine_region"
 
         val location = player.getTargetBlock(null, 10).location
-        val blockVector3 = BlockVector3.at(location.blockX, location.blockY, location.blockZ)
-
         location.block.type = Material.CRAFTING_TABLE
 
-        UsefulMethods.addNewCraftingWithMaterials(regionName, kingdom.kingdomUuid.toString(), blockVector3, materialsMap)
+        UsefulMethods.addNewCraftingWithMaterials(regionName, kingdom.kingdomUuid.toString(), location, materialsMap)
         return true
     }
 

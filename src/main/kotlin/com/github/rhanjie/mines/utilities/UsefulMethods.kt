@@ -51,7 +51,13 @@ class UsefulMethods {
             query.execute()
         }
 
-        fun addNewCraftingWithMaterials(regionName: String, kingdomUuid: String, location: BlockVector3, materials: Map<String, Int>) {
+        fun addNewCraftingWithMaterials(regionName: String, kingdomUuid: String, location: Location, materials: Map<String, Int>) {
+            var result = this.getRegionDataByName(regionName)
+            if (result == null || !result.next())
+                return
+
+            val regionId = result.getInt("id")
+
             var preparedStatement = databaseManager.updateQuery().setQuery(
                 "INSERT INTO mine_craftings (region_id, region_name, " +
                 "position_x, position_y, position_z, created_at) " +
@@ -59,15 +65,20 @@ class UsefulMethods {
                 "ON DUPLICATE KEY UPDATE region_name = region_name;")
 
             preparedStatement ?: return
-            //TODO: Get region id
-            preparedStatement.setInt(1, 1)
+            preparedStatement.setInt(1, regionId)
             preparedStatement.setString(2, regionName)
 
-            preparedStatement.setInt(3, location.x)
-            preparedStatement.setInt(4, location.y)
-            preparedStatement.setInt(5, location.z)
+            preparedStatement.setInt(3, location.blockX)
+            preparedStatement.setInt(4, location.blockY)
+            preparedStatement.setInt(5, location.blockZ)
 
             preparedStatement.execute()
+
+            result = this.getCraftingFromLocation(location)
+            if (result == null || !result.next())
+                return
+
+            val craftingId = result.getInt("id")
 
             for ((material, cooldown) in materials) {
                 preparedStatement = databaseManager.updateQuery().setQuery(
@@ -76,8 +87,7 @@ class UsefulMethods {
                     "ON DUPLICATE KEY UPDATE region_name = region_name;")
 
                 preparedStatement ?: return
-                //TODO: Get crafting id
-                preparedStatement.setInt(1, 3)
+                preparedStatement.setInt(1, craftingId)
                 preparedStatement.setString(2, regionName)
 
                 preparedStatement.setString(3, material)
@@ -100,13 +110,13 @@ class UsefulMethods {
 
         fun getCraftingFromLocation(location: Location): ResultSet? {
             val query = databaseManager.selectQuery()
-            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings" +
-                    "WHERE position_x = ? AND position_y = ? AND position_z = ?")
+            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings " +
+                    "WHERE position_x = ? AND position_y = ? AND position_z = ?;")
 
             preparedStatement ?: return null
             preparedStatement.setInt(1, location.blockX)
-            preparedStatement.setInt(1, location.blockY)
-            preparedStatement.setInt(1, location.blockZ)
+            preparedStatement.setInt(2, location.blockY)
+            preparedStatement.setInt(3, location.blockZ)
 
             query.execute()
 
@@ -115,7 +125,7 @@ class UsefulMethods {
 
         fun getMaterialsFromCraftingId(craftingId: Int) : Map<String, Int> {
             val query = databaseManager.selectQuery()
-            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings WHERE crafting_id = ?")
+            val preparedStatement = query.setQuery("SELECT * FROM mine_crafting_recipes WHERE crafting_id = ?")
 
             preparedStatement ?: return mapOf()
             preparedStatement.setInt(1, craftingId)
@@ -159,6 +169,18 @@ class UsefulMethods {
             return ""
         }
 
+        fun getRegionDataByName(name: String): ResultSet? {
+            val query = databaseManager.selectQuery()
+            val preparedStatement = query.setQuery("SELECT * FROM mine_regions WHERE region_name = ?")
+
+            preparedStatement ?: return null
+            preparedStatement.setString(1, name)
+
+            query.execute()
+
+            return query.resultSet
+        }
+
         fun getCraftingAndRegionDataFromLocation(location: Location): ResultSet? {
             val query = databaseManager.selectQuery()
             val preparedStatement = query.setQuery("SELECT * FROM mine_craftings " +
@@ -167,8 +189,8 @@ class UsefulMethods {
 
             preparedStatement ?: return null
             preparedStatement.setInt(1, location.blockX)
-            preparedStatement.setInt(1, location.blockY)
-            preparedStatement.setInt(1, location.blockZ)
+            preparedStatement.setInt(2, location.blockY)
+            preparedStatement.setInt(3, location.blockZ)
 
             query.execute()
 

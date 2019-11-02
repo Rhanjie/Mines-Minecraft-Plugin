@@ -35,9 +35,7 @@ class CraftListener: Listener {
         }
 
         val player = event.whoClicked as Player
-        //TODO: Get crafting table location
-        val block = (event.clickedInventory!!.location as Location).block
-        player.sendMessage("${block.type}")
+        val block = player.getTargetBlock(null, 5)
 
         //FABLED KINGDOMS VARIABLES
         val playerManager = GameManagement.getPlayerManager()
@@ -70,8 +68,6 @@ class CraftListener: Listener {
         val craftingId = result.getInt("mine_craftings.id")
         val materials = UsefulMethods.getMaterialsFromCraftingId(craftingId)
         val itemType = (event.currentItem as ItemStack).type.toString()
-
-        player.sendMessage("$itemType vs ${materials.containsKey(itemType)}")
 
         if (!materials.containsKey(itemType)) {
             player.sendMessage("${ChatColor.RED}W podanym stole rzemieślniczym nie możesz produkować danej rzeczy!")
