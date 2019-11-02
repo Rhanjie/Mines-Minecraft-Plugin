@@ -11,6 +11,9 @@ import org.bukkit.Location
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.sql.ResultSet
+import java.sql.Time
+import java.time.LocalTime
+import java.util.*
 
 class UsefulMethods {
     companion object {
@@ -31,8 +34,8 @@ class UsefulMethods {
             val preparedStatement = query.setQuery(
                 "INSERT INTO mine_regions (region_name, kingdom_id, world_uuid, " +
                 "first_point_x, first_point_y, first_point_z, " +
-                "second_point_x, second_point_y, second_point_z, created_at) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now()) " +
+                "second_point_x, second_point_y, second_point_z, created_at, last_tax_date) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now()) " +
                 "ON DUPLICATE KEY UPDATE region_name = region_name;")
 
             preparedStatement ?: return
@@ -60,8 +63,8 @@ class UsefulMethods {
 
             var preparedStatement = databaseManager.updateQuery().setQuery(
                 "INSERT INTO mine_craftings (region_id, region_name, " +
-                "position_x, position_y, position_z, created_at) " +
-                "VALUES (?, ?, ?, ?, ?, now()) " +
+                "position_x, position_y, position_z, created_at, last_tax_date) " +
+                "VALUES (?, ?, ?, ?, ?, now(), now()) " +
                 "ON DUPLICATE KEY UPDATE region_name = region_name;")
 
             preparedStatement ?: return
@@ -195,6 +198,100 @@ class UsefulMethods {
             query.execute()
 
             return query.resultSet
+        }
+
+        //TODO: Optimize that method
+        fun collectTaxes() {
+            Bukkit.broadcast("checkIfIsTaxCollection()", "*")
+            Bukkit.getLogger().info("checkIfIsTaxCollection()")
+
+            this.collectTaxesForMines()
+            this.collectTaxesForCraftingTables()
+        }
+
+        private fun collectTaxesForMines() {
+            val query = databaseManager.selectQuery()
+            query.setQuery("SELECT kingdom_id, last_tax_date FROM mine_regions;")
+            query.execute()
+
+            val resultSet = query.resultSet
+            resultSet ?: return
+
+            val currentTime = Time.valueOf(LocalTime.now())
+            val extraHours = Mines.access.config.getLong("Mine.TaxHoursTime")
+
+            while (resultSet.next()) {
+                val time = resultSet.getTime(2)
+                time.toLocalTime().plusHours(extraHours)
+
+                if (currentTime.after(time)) {
+                    val kingdomsManager = GameManagement.getKingdomManager()
+                    val kingdomUuid = resultSet.getString(1)
+
+                    //val kingdom = kingdomsManager.getOfflineKingdom(kingdomUuid).kingdom
+                    if (!kingdomsManager.kingdomList.containsKey(UUID.fromString(kingdomUuid))) {
+                        Bukkit.getLogger().severe("Nie znaleziono podanego krolestwa!")
+
+                        continue
+                    }
+
+                    val kingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]!!.kingdom
+                    val tax = Mines.access.config.getInt("Mine.Tax")
+                    val owner = Bukkit.getPlayer(kingdom.king)
+
+                    if (kingdom.resourcepoints < tax) {
+                        owner?.sendMessage("${ChatColor.RED}Twoje królestwo nie stać na opłacenie podatku!")
+
+                        continue
+                    }
+
+                    kingdom.resourcepoints -= tax
+
+                    owner?.sendMessage("Pobrano podatek w wysokości $tax za stół rzemieślniczy")
+                }
+            }
+        }
+
+        private fun collectTaxesForCraftingTables() {
+            val query = databaseManager.selectQuery()
+            query.setQuery("SELECT mine_regions.kingdom_id, mine_craftings.last_tax_date " +
+                    "FROM mine_craftings INNER JOIN mine_regions ON region_id = mine_regions.id;")
+            query.execute()
+
+            val resultSet = query.resultSet
+            resultSet ?: return
+
+            val currentTime = Time.valueOf(LocalTime.now())
+            val extraHours = Mines.access.config.getLong("Mine.TaxHoursTime")
+
+            while (resultSet.next()) {
+                val time = resultSet.getTime(2)
+                time.toLocalTime().plusHours(extraHours)
+
+                if (currentTime.after(time)) {
+                    val kingdomsManager = GameManagement.getKingdomManager()
+                    val kingdomUuid = resultSet.getString(1)
+
+                    if (!kingdomsManager.kingdomList.containsKey(UUID.fromString(kingdomUuid))) {
+                        Bukkit.getLogger().severe("Nie znaleziono podanego krolestwa!")
+
+                        continue
+                    }
+
+                    val kingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]!!.kingdom
+                    val tax = Mines.access.config.getInt("Mine.CraftingTableTax")
+                    val owner = Bukkit.getPlayer(kingdom.king)
+
+                    if (kingdom.resourcepoints < tax) {
+                        owner?.sendMessage("${ChatColor.RED}Twoje królestwo nie stać na opłacenie podatku!")
+
+                        continue
+                    }
+
+                    kingdom.resourcepoints -= tax
+                    owner?.sendMessage("Pobrano podatek w wysokości $tax za stół rzemieślniczy")
+                }
+            }
         }
     }
 }

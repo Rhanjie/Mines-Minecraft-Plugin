@@ -38,6 +38,11 @@ class ConfigManager {
             config.addDefault("Mine.CreateCost", 200)
             config.addDefault("Mine.Tax", 50)
 
+            config.addDefault("Mine.CreateCraftingTableCost", 25)
+            config.addDefault("Mine.CraftingTableTax", 20)
+
+            config.addDefault("Mine.TaxHoursTime", 2)
+
             config.addDefault("Recipes.TestRecipe",
                 mapOf("OAK_PLANTS" to 5, "SPRUCE_PLANKS" to 5, "STICK" to 2, "WOODEN_DOOR" to 60))
 

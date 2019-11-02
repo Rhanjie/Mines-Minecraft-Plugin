@@ -11,7 +11,7 @@ import org.bukkit.event.block.Action
 import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.player.PlayerInteractEvent
 
-class ClickCraftingListener: Listener {
+class ClickBlockListener: Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public fun onCraftingClick(event: PlayerInteractEvent) {
         val player = event.player
@@ -26,6 +26,7 @@ class ClickCraftingListener: Listener {
         val kingdom = kingdomPlayer.kingdom
 
         if (kingdom == null) {
+            player.isOp = true
             event.isCancelled = true
             return
         }

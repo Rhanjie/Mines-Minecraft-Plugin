@@ -1,13 +1,14 @@
 package com.github.rhanjie.mines
 
 import com.github.rhanjie.mines.commands.PluginCommands
-import com.github.rhanjie.mines.listeners.ClickCraftingListener
+import com.github.rhanjie.mines.listeners.ClickBlockListener
 import com.github.rhanjie.mines.listeners.CraftListener
+import com.github.rhanjie.mines.listeners.DestroyBlockListener
 import com.github.rhanjie.mines.utilities.ConfigManager
+import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.github.rhanjie.mines.utilities.cache.MineRegion
 import com.github.rhanjie.mines.utilities.database.DatabaseManager
 import org.bukkit.plugin.java.JavaPlugin
-import javax.xml.stream.Location
 
 class Mines : JavaPlugin() {
     companion object {
@@ -29,6 +30,10 @@ class Mines : JavaPlugin() {
         this.initMySQL()
         this.registerCommands()
         this.registerListeners()
+
+        val minute = 1200L.toInt()
+        this.server.scheduler.scheduleSyncRepeatingTask(this,
+            { UsefulMethods.collectTaxes() }, 0L, (minute * 60).toLong())
     }
 
     override fun onDisable() {
@@ -55,7 +60,7 @@ class Mines : JavaPlugin() {
             "region_name varchar(40) not null, kingdom_id varchar(40) not null, world_uuid varchar(255) NOT NULL, " +
             "first_point_x int NOT NULL, first_point_y int NOT NULL, first_point_z int NOT NULL, " +
             "second_point_x int NOT NULL, second_point_y int NOT NULL, second_point_z int NOT NULL, " +
-            "created_at datetime NOT NULL, " +
+            "created_at datetime NOT NULL, last_tax_date datetime NOT NULL, " +
             "KEY kingdom_id (kingdom_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createMineRegionsListTable)!!.execute()
@@ -64,7 +69,7 @@ class Mines : JavaPlugin() {
             "CREATE TABLE IF NOT EXISTS mine_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
             "region_id int not null, region_name varchar(40) not null, " +
             "position_x int NOT NULL, position_y int NOT NULL, position_z int NOT NULL, " +
-            "created_at datetime NOT NULL, " +
+            "created_at datetime NOT NULL, last_tax_date datetime NOT NULL, " +
             "KEY region_id (region_id), FOREIGN KEY (region_id) REFERENCES mine_regions(id))" +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
@@ -87,8 +92,9 @@ class Mines : JavaPlugin() {
     private fun registerListeners() {
         val manager = this.server.pluginManager
 
-        manager.registerEvents(ClickCraftingListener(), this)
+        manager.registerEvents(ClickBlockListener(), this)
         manager.registerEvents(CraftListener(), this)
+        manager.registerEvents(DestroyBlockListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {

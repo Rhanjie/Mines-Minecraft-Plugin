@@ -9,6 +9,7 @@ import com.sk89q.worldguard.domains.DefaultDomain
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
 import com.songoda.kingdoms.manager.game.GameManagement
+import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.Material.BEDROCK
@@ -100,19 +101,20 @@ class PluginCommands : CommandExecutor {
         val regionsManager = container.get(BukkitAdapter.adapt(world)) ?: return false
         val regionName = "${kingdom.kingdomName}_mine_region"
 
+        //TODO: Check in database
         if (regionsManager.hasRegion(regionName)) {
-            player.sendMessage("${ChatColor.RED} Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED}istnieje!")
+            player.sendMessage("${ChatColor.RED}Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED}istnieje!")
 
             return false
         }
 
-        val location = player.getTargetBlock(null, 10).location
+        val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
         val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
         val secondPoint = BlockVector3.at(location.blockX + 50, world.maxHeight, location.blockZ + 50)
 
         val mineCreateCost = Mines.access.config.getInt("Mine.CreateCost")
         if (kingdom.resourcepoints < mineCreateCost) {
-            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie kopalni!!")
+            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie kopalni!")
 
             return false
         }
@@ -123,9 +125,6 @@ class PluginCommands : CommandExecutor {
         val regions = ArrayList<ProtectedRegion>(regionsManager.regions.values)
         val overlappingRegions = region.getIntersectingRegions(regions)
 
-        //TODO: Check if is not any exist region here (need more tests)
-        player.sendMessage("List of regions: ${regionsManager.size()}")
-        player.sendMessage("List of overlappingRegions: ${overlappingRegions.size}")
         if (overlappingRegions.size > 1) {
             player.sendMessage("${ChatColor.RED}W pobliżu jest już zajęty region. Znajdź inne miejsce pod kopalnię!")
 
@@ -154,6 +153,8 @@ class PluginCommands : CommandExecutor {
 
         location.y += 1
         location.block.type = BEDROCK
+        location.y += 1
+        location.block.type = Material.BEACON
 
         UsefulMethods.addNewMine(regionName, kingdom.kingdomUuid.toString(), world.uid.toString(), firstPoint, secondPoint)
 
@@ -170,6 +171,7 @@ class PluginCommands : CommandExecutor {
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
+        player.isOp = true
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
             player.sendMessage("${ChatColor.RED} Nie możesz założyć kopalni nie będąc zarządcą królestwa!")
@@ -224,7 +226,7 @@ class PluginCommands : CommandExecutor {
             val section = Mines.access.config.getConfigurationSection("Recipes.$recipeName")
 
             if (section == null) {
-                player.sendMessage("${ChatColor.RED}Nie znaleziono zestawu przepisów o nazwie ${ChatColor.WHITE}'$recipeName'")
+                player.sendMessage("${ChatColor.RED}Nie znaleziono zestawu o nazwie ${ChatColor.WHITE}'$recipeName'")
 
                 continue
             }
@@ -236,19 +238,19 @@ class PluginCommands : CommandExecutor {
                 }
 
                 catch (exception: IllegalArgumentException) {
-                    player.sendMessage("[Debug] Nie znaleziono podanego materialu! ($materialType)")
+                    Bukkit.getLogger().warning("${ChatColor.RED} Nie znaleziono materialu o nazwie ${ChatColor.WHITE}$materialType")
 
                     continue
                 }
 
-                player.sendMessage("Debug: $recipeName: $materialType and $cooldown")
                 materialsMap[materialType] = cooldown as Int
             }
         }
 
         val regionName = "${kingdom.kingdomName}_mine_region"
 
-        val location = player.getTargetBlock(null, 10).location
+        val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
+        location.y += 1
         location.block.type = Material.CRAFTING_TABLE
 
         UsefulMethods.addNewCraftingWithMaterials(regionName, kingdom.kingdomUuid.toString(), location, materialsMap)
