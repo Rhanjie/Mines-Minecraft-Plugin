@@ -26,20 +26,23 @@ class ClickBlockListener: Listener {
         val kingdom = kingdomPlayer.kingdom
 
         if (kingdom == null) {
+            player.sendMessage("${ChatColor.RED}Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
             player.isOp = true
             event.isCancelled = true
+
             return
         }
 
-        val uuidOfCraftingTableOwner = UsefulMethods.getKingdomUuidFromCrafting(block.location)
-        if (uuidOfCraftingTableOwner.isEmpty()) {
+        val data = UsefulMethods.getCraftingFromLocation(block.location)
+        if (data == null || !data.next()) {
             player.sendMessage("To tylko zwykły stół")
             event.isCancelled = true
 
             return
         }
 
-        if (uuidOfCraftingTableOwner != kingdom.kingdomUuid.toString()) {
+        val kingdomUuid = data.getString("kingdom_id")
+        if (kingdomUuid != kingdom.kingdomUuid.toString()) {
             player.sendMessage("${ChatColor.RED}Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
             event.isCancelled = true
 

@@ -2,6 +2,7 @@ package com.github.rhanjie.mines.commands
 
 import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.UsefulMethods
+import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldguard.WorldGuard
@@ -12,6 +13,7 @@ import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Material
+import org.bukkit.Material.BEACON
 import org.bukkit.Material.BEDROCK
 import org.bukkit.block.Biome
 import org.bukkit.command.Command
@@ -47,7 +49,7 @@ class PluginCommands : CommandExecutor {
         return false
     }
 
-    /*********************************************************/
+    /******************************************************************************************************************/
     private fun helpCommand(sender: CommandSender): Boolean {
         val help = StringBuilder().apply {
             append("--- [LISTA KOMEND] ---\n")
@@ -64,7 +66,7 @@ class PluginCommands : CommandExecutor {
         return true
     }
 
-    /*********************************************************/
+    /******************************************************************************************************************/
     private fun infoCommand(sender: CommandSender): Boolean {
         //DO NOT MODIFY THIS METHOD
 
@@ -79,7 +81,7 @@ class PluginCommands : CommandExecutor {
         return true
     }
 
-    /*********************************************************/
+    /******************************************************************************************************************/
     private fun createCommand(player: Player, args: Array<out String>): Boolean {
         val world = player.world
 
@@ -108,8 +110,11 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
+        WorldEdit.getInstance()
+
         val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
         val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
+        val centerPoint = BlockVector3.at(location.blockX, location.blockY, location.blockZ)
         val secondPoint = BlockVector3.at(location.blockX + 50, world.maxHeight, location.blockZ + 50)
 
         val mineCreateCost = Mines.access.config.getInt("Mine.CreateCost")
@@ -154,16 +159,15 @@ class PluginCommands : CommandExecutor {
         location.y += 1
         location.block.type = BEDROCK
         location.y += 1
-        location.block.type = Material.BEACON
+        location.block.type = BEACON
 
-        UsefulMethods.addNewMine(regionName, kingdom.kingdomUuid.toString(), world.uid.toString(), firstPoint, secondPoint)
-
+        UsefulMethods.addNewMine(regionName, kingdom.kingdomUuid.toString(), world.uid.toString(), firstPoint, centerPoint, secondPoint)
         player.sendMessage("${ChatColor.GREEN} Stworzono kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
+
         return true
     }
 
-    /*********************************************************/
-    //TODO: Not tested yet
+    /******************************************************************************************************************/
     private fun removeCommand(player: Player): Boolean {
         val world = player.world
 
@@ -174,7 +178,7 @@ class PluginCommands : CommandExecutor {
         player.isOp = true
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
-            player.sendMessage("${ChatColor.RED} Nie możesz założyć kopalni nie będąc zarządcą królestwa!")
+            player.sendMessage("${ChatColor.RED} Nie możesz usunąć kopalni nie będąc zarządcą królestwa!")
 
             return false
         }
@@ -187,24 +191,46 @@ class PluginCommands : CommandExecutor {
         val regionName = "${kingdom.kingdomName}_mine_region"
 
         if (!regionsManager.hasRegion(regionName)) {
-            player.sendMessage("${ChatColor.RED} Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED} nie istnieje!")
+            player.sendMessage("${ChatColor.RED}Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED} nie istnieje!")
 
             return false
         }
 
-        //TODO: Add protection against accidental deletion
-        regionsManager.removeRegion(regionName)
+        val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
+        if(location.block.type != BEACON) {
+            player.sendMessage("${ChatColor.RED}Musisz trzymac kursor na sercu kopalni!")
+
+            return false
+        }
+
+        val data = UsefulMethods.getMineFromBeaconLocation(location)
+        if (data == null || !data.next()) {
+            player.sendMessage("${ChatColor.RED}Musisz trzymac kursor na sercu kopalni!")
+
+            return false
+        }
+
+        val kingdomUuid = data.getString("kingdom_id")
+        if (kingdomUuid != kingdom.kingdomUuid.toString()) {
+            player.sendMessage("${ChatColor.RED} Podana kopalnia należy do innego królestwa!")
+
+            return false
+        }
 
         //TODO: Remove from database (not tested yet)
         UsefulMethods.removeMineFromDatabase(regionName)
 
-        //TODO: Remove block
+        regionsManager.removeRegion(regionName)
+
+        location.block.type = Material.AIR
+        location.y -= 1
+        location.block.type = Material.AIR
 
         player.sendMessage("${ChatColor.GREEN} Usunieto kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
         return true
     }
 
-    /*********************************************************/
+    /******************************************************************************************************************/
     private fun addCrafting(player: Player, args: Array<out String>): Boolean {
         //FABLED KINGDOMS VARIABLES
         val playerManager = GameManagement.getPlayerManager()
@@ -217,9 +243,10 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Check if position is in the mine region
+        //TODO: Check if position is in the kingdom region
+        //kingdom.land
 
-        val materialsMap = mutableMapOf<String, Int>()
+        val checkedMaterialsList = arrayListOf<String>()
 
         val otherArgs = args.drop(1)
         for (recipeName in otherArgs) {
@@ -243,22 +270,52 @@ class PluginCommands : CommandExecutor {
                     continue
                 }
 
-                materialsMap[materialType] = cooldown as Int
+                checkedMaterialsList.add(materialType)
             }
         }
 
-        val regionName = "${kingdom.kingdomName}_mine_region"
-
         val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
         location.y += 1
-        location.block.type = Material.CRAFTING_TABLE
 
-        UsefulMethods.addNewCraftingWithMaterials(regionName, kingdom.kingdomUuid.toString(), location, materialsMap)
+        UsefulMethods.addNewCraftingWithMaterials(kingdom.kingdomUuid.toString(), location, checkedMaterialsList)
+
+        location.block.type = Material.CRAFTING_TABLE
         return true
     }
 
+    /******************************************************************************************************************/
     private fun removeCrafting(player: Player, args: Array<out String>): Boolean {
-        //TODO: Not finished yet
+        val playerManager = GameManagement.getPlayerManager()
+        val kingdomPlayer = playerManager.getSession(player)
+        val kingdom = kingdomPlayer.kingdom
+
+        if (kingdom == null || kingdom.king != player.uniqueId) {
+            player.sendMessage("${ChatColor.RED} Nie możesz używać tej komendy nie będąc zarządcą królestwa!")
+
+            return false
+        }
+
+        val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
+        val data = UsefulMethods.getCraftingFromLocation(location)
+
+        if (data == null || !data.next()) {
+            player.sendMessage("${ChatColor.RED} Podany stół rzemieślniczy nie należy do żadnego królestwa!")
+
+            return false
+        }
+
+        val kingdomUuid = UUID.fromString(data.getString("kingdom_id"))
+        if (kingdom.kingdomUuid != kingdomUuid) {
+            player.sendMessage("${ChatColor.RED} Podany stół rzemieślniczy należy do innego królestwa!")
+
+            return false
+        }
+
+        val craftingId = data.getInt("id")
+        UsefulMethods.removeCraftingInDatabase(craftingId)
+
+        location.y += 1
+        location.block.type = Material.AIR
 
         return true
     }

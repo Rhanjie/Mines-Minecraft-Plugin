@@ -4,6 +4,7 @@ import com.github.rhanjie.mines.commands.PluginCommands
 import com.github.rhanjie.mines.listeners.ClickBlockListener
 import com.github.rhanjie.mines.listeners.CraftListener
 import com.github.rhanjie.mines.listeners.DestroyBlockListener
+import com.github.rhanjie.mines.listeners.PlayerJoinKingdomListener
 import com.github.rhanjie.mines.utilities.ConfigManager
 import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.github.rhanjie.mines.utilities.cache.MineRegion
@@ -33,7 +34,7 @@ class Mines : JavaPlugin() {
 
         val minute = 1200L.toInt()
         this.server.scheduler.scheduleSyncRepeatingTask(this,
-            { UsefulMethods.collectTaxes() }, 0L, (minute * 60).toLong())
+            { UsefulMethods.collectTaxes() }, 0L, (minute * 1).toLong())
     }
 
     override fun onDisable() {
@@ -58,8 +59,8 @@ class Mines : JavaPlugin() {
         val createMineRegionsListTable =
             "CREATE TABLE IF NOT EXISTS mine_regions(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
             "region_name varchar(40) not null, kingdom_id varchar(40) not null, world_uuid varchar(255) NOT NULL, " +
-            "first_point_x int NOT NULL, first_point_y int NOT NULL, first_point_z int NOT NULL, " +
-            "second_point_x int NOT NULL, second_point_y int NOT NULL, second_point_z int NOT NULL, " +
+            "center_point_x int NOT NULL, center_point_y int NOT NULL, center_point_z int NOT NULL, " +
+            "width int NOT NULL, height int NOT NULL," +
             "created_at datetime NOT NULL, last_tax_date datetime NOT NULL, " +
             "KEY kingdom_id (kingdom_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
@@ -67,10 +68,9 @@ class Mines : JavaPlugin() {
 
         val createMineCraftingsListTable =
             "CREATE TABLE IF NOT EXISTS mine_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "region_id int not null, region_name varchar(40) not null, " +
+            "kingdom_id varchar(40) not null, " +
             "position_x int NOT NULL, position_y int NOT NULL, position_z int NOT NULL, " +
-            "created_at datetime NOT NULL, last_tax_date datetime NOT NULL, " +
-            "KEY region_id (region_id), FOREIGN KEY (region_id) REFERENCES mine_regions(id))" +
+            "created_at datetime NOT NULL, last_tax_date datetime NOT NULL) " +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createMineCraftingsListTable)!!.execute()
@@ -78,7 +78,7 @@ class Mines : JavaPlugin() {
         //TODO: Remove table below and add json table in craftings list table
         val createMineCraftingRecipesListTable =
             "CREATE TABLE IF NOT EXISTS mine_crafting_recipes(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "crafting_id int not null, region_name varchar(40) not null, material_name varchar(40) not null, cooldown int not null, " +
+            "crafting_id int not null, material_name varchar(40) not null, " +
             "KEY crafting_id (crafting_id), FOREIGN KEY (crafting_id) REFERENCES mine_craftings(id))" +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
@@ -95,6 +95,7 @@ class Mines : JavaPlugin() {
         manager.registerEvents(ClickBlockListener(), this)
         manager.registerEvents(CraftListener(), this)
         manager.registerEvents(DestroyBlockListener(), this)
+        manager.registerEvents(PlayerJoinKingdomListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {
