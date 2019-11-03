@@ -31,8 +31,8 @@ class UsefulMethods {
             return true
         }
 
-        fun addNewMine(regionName: String, kingdomUuid: String, worldUuid: String,
-                       firstPoint: BlockVector3, centerPoint: BlockVector3, secondPoint: BlockVector3) {
+        fun addNewMine(regionName: String, kingdomUuid: String,
+                       worldUuid: String, centerPoint: BlockVector3) {
             val query = databaseManager.updateQuery() as UpdateQuery
             val preparedStatement = query.setQuery(
                 "INSERT INTO mine_regions (region_name, kingdom_id, world_uuid, " +
@@ -60,10 +60,10 @@ class UsefulMethods {
 
         fun addNewCraftingWithMaterials(kingdomUuid: String, location: Location, materials: ArrayList<String>) {
             var preparedStatement = databaseManager.updateQuery().setQuery(
-                "INSERT INTO mine_craftings (kingdom_id," +
+                "INSERT INTO kingdom_craftings (kingdom_id, " +
                 "position_x, position_y, position_z, created_at, last_tax_date) " +
                 "VALUES (?, ?, ?, ?, now(), now()) " +
-                "ON DUPLICATE KEY UPDATE region_name = region_name;")
+                "ON DUPLICATE KEY UPDATE kingdom_id = kingdom_id;")
 
             preparedStatement ?: return
             preparedStatement.setString(1, kingdomUuid)
@@ -82,8 +82,8 @@ class UsefulMethods {
 
             for (materialName in materials) {
                 preparedStatement = databaseManager.updateQuery().setQuery(
-                    "INSERT INTO mine_crafting_recipes (crafting_id, material_name) " +
-                    "VALUES (?, ?) ON DUPLICATE KEY UPDATE region_name = region_name;")
+                    "INSERT INTO kingdom_crafting_recipes (crafting_id, material_name) " +
+                    "VALUES (?, ?) ON DUPLICATE KEY UPDATE material_name = material_name;")
 
                 preparedStatement ?: return
                 preparedStatement.setInt(1, craftingId)
@@ -94,21 +94,21 @@ class UsefulMethods {
         }
 
         fun removeMineFromDatabase(regionName: String) {
-            val reoveMineRegion = "DELETE FROM mine_regions WHERE region_name = ${regionName};"
-            databaseManager.updateQuery().setQuery(reoveMineRegion)!!.execute()
+            val removeMineRegion = "DELETE FROM mine_regions WHERE region_name = '${regionName}';"
+            databaseManager.updateQuery().setQuery(removeMineRegion)!!.execute()
         }
 
         fun removeCraftingInDatabase(craftingId: Int) {
-            val removeCraftingRecipes = "DELETE FROM mine_crafting_recipes WHERE crafting_id = ${craftingId};"
+            val removeCraftingRecipes = "DELETE FROM kingdom_crafting_recipes WHERE crafting_id = ${craftingId};"
             databaseManager.updateQuery().setQuery(removeCraftingRecipes)!!.execute()
 
-            val reoveCraftingsFromMine = "DELETE FROM mine_craftings WHERE id = ${craftingId};"
+            val reoveCraftingsFromMine = "DELETE FROM kingdom_craftings WHERE id = ${craftingId};"
             databaseManager.updateQuery().setQuery(reoveCraftingsFromMine)!!.execute()
         }
 
         fun getCraftingFromLocation(location: Location): ResultSet? {
             val query = databaseManager.selectQuery()
-            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings " +
+            val preparedStatement = query.setQuery("SELECT * FROM kingdom_craftings " +
                     "WHERE position_x = ? AND position_y = ? AND position_z = ?;")
 
             preparedStatement ?: return null
@@ -123,7 +123,7 @@ class UsefulMethods {
 
         fun getMaterialsFromCraftingId(craftingId: Int) : Map<String, Int> {
             val query = databaseManager.selectQuery()
-            val preparedStatement = query.setQuery("SELECT * FROM mine_crafting_recipes WHERE crafting_id = ?")
+            val preparedStatement = query.setQuery("SELECT * FROM kingdom_crafting_recipes WHERE crafting_id = ?")
 
             preparedStatement ?: return mapOf()
             preparedStatement.setInt(1, craftingId)
@@ -147,7 +147,7 @@ class UsefulMethods {
         fun getMineFromBeaconLocation(location: Location): ResultSet? {
             val query = databaseManager.selectQuery()
             val preparedStatement = query.setQuery("SELECT * FROM mine_regions " +
-                    "WHERE center_position_x = ? AND center_position_y = ? AND center_position_z = ?")
+                    "WHERE center_point_x = ? AND center_point_y = ? AND center_point_z = ?")
 
             preparedStatement ?: return null
             preparedStatement.setInt(1, location.blockX)
@@ -161,8 +161,8 @@ class UsefulMethods {
 
         /*fun getKingdomUuidFromLocation(location: Location): String {
             val query = databaseManager.selectQuery()
-            val preparedStatement = query.setQuery("SELECT kingdom_id FROM mine_craftings " +
-                    "INNER JOIN mine_regions ON mine_craftings.region_id = mine_regions.id " +
+            val preparedStatement = query.setQuery("SELECT kingdom_id FROM kingdom_craftings " +
+                    "INNER JOIN mine_regions ON kingdom_craftings.region_id = mine_regions.id " +
                     "WHERE position_x = ? AND position_y = ? AND position_z = ?")
 
             preparedStatement ?: return ""
@@ -196,8 +196,8 @@ class UsefulMethods {
 
         /*fun getCraftingAndRegionDataFromLocation(location: Location): ResultSet? {
             val query = databaseManager.selectQuery()
-            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings " +
-                    "INNER JOIN mine_regions ON mine_craftings.region_id = mine_regions.id " +
+            val preparedStatement = query.setQuery("SELECT * FROM kingdom_craftings " +
+                    "INNER JOIN mine_regions ON kingdom_craftings.region_id = mine_regions.id " +
                     "WHERE position_x = ? AND position_y = ? AND position_z = ?")
 
             preparedStatement ?: return null
@@ -256,14 +256,14 @@ class UsefulMethods {
                     kingdom.resourcepoints -= tax
                     //TODO: Update database
 
-                    owner?.sendMessage("Pobrano podatek w wysokości $tax za stół rzemieślniczy")
+                    owner?.sendMessage("Pobrano podatek w wysokości $tax za kopalnię")
                 }
             }
         }
 
         private fun collectTaxesForCraftingTables() {
             val query = databaseManager.selectQuery()
-            query.setQuery("SELECT id, last_tax_date, kingdom_id FROM mine_craftings;")
+            query.setQuery("SELECT id, last_tax_date, kingdom_id FROM kingdom_craftings;")
             query.execute()
 
             val resultSet = query.resultSet

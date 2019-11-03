@@ -43,19 +43,20 @@ class CraftListener: Listener {
         val kingdom = kingdomPlayer.kingdom
 
         if (kingdom == null) {
+            player.sendMessage("Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
             event.isCancelled = true
             return
         }
 
-        val result = UsefulMethods.getCraftingAndRegionDataFromLocation(block.location)
+        val result = UsefulMethods.getCraftingFromLocation(block.location)
         if (result == null || !result.next()) {
+            player.sendMessage("To tylko zwykły stół")
             event.isCancelled = true
 
             return
         }
 
-        //val uuidOfCraftingTableOwner = UsefulMethods.getKingdomUuidFromCrafting(block.location)
-        val uuidOfCraftingTableOwner = result.getString("mine_regions.kingdom_id")
+        val uuidOfCraftingTableOwner = result.getString("kingdom_id")
         if (uuidOfCraftingTableOwner != kingdom.kingdomUuid.toString()) {
             player.sendMessage("Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
             event.isCancelled = true
@@ -65,7 +66,7 @@ class CraftListener: Listener {
 
         //TODO: Implement cache system to reduce mysql queries
 
-        val craftingId = result.getInt("mine_craftings.id")
+        val craftingId = result.getInt("kingdom_craftings.id")
         val materials = UsefulMethods.getMaterialsFromCraftingId(craftingId)
         val itemType = (event.currentItem as ItemStack).type.toString()
 

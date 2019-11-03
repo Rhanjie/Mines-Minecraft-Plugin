@@ -114,7 +114,6 @@ class PluginCommands : CommandExecutor {
 
         val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
         val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
-        val centerPoint = BlockVector3.at(location.blockX, location.blockY, location.blockZ)
         val secondPoint = BlockVector3.at(location.blockX + 50, world.maxHeight, location.blockZ + 50)
 
         val mineCreateCost = Mines.access.config.getInt("Mine.CreateCost")
@@ -136,8 +135,6 @@ class PluginCommands : CommandExecutor {
             regionsManager.removeRegion(regionName)
             return false
         }
-
-        kingdom.resourcepoints -= mineCreateCost
 
         //TODO: Add city members to region as a method (not tested yet)
         val playerDomain = DefaultDomain()
@@ -161,8 +158,13 @@ class PluginCommands : CommandExecutor {
         location.y += 1
         location.block.type = BEACON
 
-        UsefulMethods.addNewMine(regionName, kingdom.kingdomUuid.toString(), world.uid.toString(), firstPoint, centerPoint, secondPoint)
-        player.sendMessage("${ChatColor.GREEN} Stworzono kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
+        val centerPoint = BlockVector3.at(location.blockX, location.blockY, location.blockZ)
+        UsefulMethods.addNewMine(regionName, kingdom.kingdomUuid.toString(), world.uid.toString(), centerPoint)
+
+        kingdom.resourcepoints -= mineCreateCost
+
+        player.sendMessage("${ChatColor.GREEN}Stworzono kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}")
+        player.sendMessage("Pobrano ${ChatColor.GOLD}$mineCreateCost ${ChatColor.WHITE}punktów zasobów")
 
         return true
     }
@@ -217,14 +219,13 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Remove from database (not tested yet)
-        UsefulMethods.removeMineFromDatabase(regionName)
-
-        regionsManager.removeRegion(regionName)
-
         location.block.type = Material.AIR
         location.y -= 1
         location.block.type = Material.AIR
+
+        //TODO: Remove from database (not tested yet)
+        UsefulMethods.removeMineFromDatabase(regionName)
+        regionsManager.removeRegion(regionName)
 
         player.sendMessage("${ChatColor.GREEN} Usunieto kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
         return true
@@ -239,6 +240,13 @@ class PluginCommands : CommandExecutor {
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
             player.sendMessage("${ChatColor.RED} Nie możesz utworzyc strefy rzemieslniczej nie będąc zarządcą królestwa!")
+
+            return false
+        }
+
+        val craftingTableCreateCost = Mines.access.config.getInt("Mine.CreateCraftingTableCost")
+        if (kingdom.resourcepoints < craftingTableCreateCost) {
+            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie stołu rzemieślniczego!")
 
             return false
         }
@@ -280,6 +288,10 @@ class PluginCommands : CommandExecutor {
         UsefulMethods.addNewCraftingWithMaterials(kingdom.kingdomUuid.toString(), location, checkedMaterialsList)
 
         location.block.type = Material.CRAFTING_TABLE
+        kingdom.resourcepoints -= craftingTableCreateCost
+
+        player.sendMessage("${ChatColor.GREEN}Stworzono stół rzemieślniczy królestwa ${ChatColor.GOLD}${kingdom.kingdomName}")
+        player.sendMessage("Pobrano ${ChatColor.GOLD}$craftingTableCreateCost ${ChatColor.WHITE}punktów zasobów")
         return true
     }
 
@@ -314,7 +326,6 @@ class PluginCommands : CommandExecutor {
         val craftingId = data.getInt("id")
         UsefulMethods.removeCraftingInDatabase(craftingId)
 
-        location.y += 1
         location.block.type = Material.AIR
 
         return true

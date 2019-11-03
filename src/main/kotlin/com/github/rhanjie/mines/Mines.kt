@@ -67,7 +67,7 @@ class Mines : JavaPlugin() {
         databaseManager.updateQuery().setQuery(createMineRegionsListTable)!!.execute()
 
         val createMineCraftingsListTable =
-            "CREATE TABLE IF NOT EXISTS mine_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
+            "CREATE TABLE IF NOT EXISTS kingdom_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
             "kingdom_id varchar(40) not null, " +
             "position_x int NOT NULL, position_y int NOT NULL, position_z int NOT NULL, " +
             "created_at datetime NOT NULL, last_tax_date datetime NOT NULL) " +
@@ -77,9 +77,9 @@ class Mines : JavaPlugin() {
 
         //TODO: Remove table below and add json table in craftings list table
         val createMineCraftingRecipesListTable =
-            "CREATE TABLE IF NOT EXISTS mine_crafting_recipes(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
+            "CREATE TABLE IF NOT EXISTS kingdom_crafting_recipes(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
             "crafting_id int not null, material_name varchar(40) not null, " +
-            "KEY crafting_id (crafting_id), FOREIGN KEY (crafting_id) REFERENCES mine_craftings(id))" +
+            "KEY crafting_id (crafting_id), FOREIGN KEY (crafting_id) REFERENCES kingdom_craftings(id))" +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createMineCraftingRecipesListTable)!!.execute()
