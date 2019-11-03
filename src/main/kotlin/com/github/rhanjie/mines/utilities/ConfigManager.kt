@@ -43,8 +43,16 @@ class ConfigManager {
 
             config.addDefault("Mine.TaxHoursTime", 2)
 
+            //https://dev.bukkit.org/projects/supplies/pages/material-list
             config.addDefault("Recipes.TestRecipe",
-                mapOf("OAK_PLANTS" to 5, "SPRUCE_PLANKS" to 5, "STICK" to 2, "WOODEN_DOOR" to 60))
+                listOf("BREAD", "WOOD_PICKAXE", "SANDSTONE", "PAINTING"))
+
+            config.addDefault("Recipes.Carpenter",
+                listOf("FENCE", "SIGN", "STICK", "WOODEN_DOOR"))
+
+            config.addDefault("Cooldown.STICK", 2)
+            config.addDefault("Cooldown.WOODEN_DOOR", 60)
+            config.addDefault("Cooldown.WOOD_AXE", 30)
 
             Mines.access.saveConfig()
         }

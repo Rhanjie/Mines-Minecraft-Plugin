@@ -70,7 +70,15 @@ class CraftListener: Listener {
         val materials = UsefulMethods.getMaterialsFromCraftingId(craftingId)
         val itemType = (event.currentItem as ItemStack).type.toString()
 
-        if (!materials.containsKey(itemType)) {
+        var isMaterialsExist = false
+        for (material in materials) {
+            if (material == itemType) {
+                isMaterialsExist = true
+                break
+            }
+        }
+
+        if (!isMaterialsExist) {
             player.sendMessage("${ChatColor.RED}W podanym stole rzemieślniczym nie możesz produkować danej rzeczy!")
             event.isCancelled = true
 
@@ -78,6 +86,10 @@ class CraftListener: Listener {
         }
 
         //TODO: Check if player has no crafting cooldown
-        //TODO: If created item, add cooldown
+        val cooldown = Mines.access.config.getInt("Cooldown.$itemType")
+
+        if (cooldown > 0) {
+            //TODO: Add cooldown
+        }
     }
 }

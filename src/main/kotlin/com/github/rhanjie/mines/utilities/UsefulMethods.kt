@@ -121,24 +121,23 @@ class UsefulMethods {
             return query.resultSet
         }
 
-        fun getMaterialsFromCraftingId(craftingId: Int) : Map<String, Int> {
+        fun getMaterialsFromCraftingId(craftingId: Int) : ArrayList<String> {
             val query = databaseManager.selectQuery()
             val preparedStatement = query.setQuery("SELECT * FROM kingdom_crafting_recipes WHERE crafting_id = ?")
 
-            preparedStatement ?: return mapOf()
+            preparedStatement ?: return arrayListOf()
             preparedStatement.setInt(1, craftingId)
 
             query.execute()
 
             val data = query.resultSet
-            data ?: return mapOf()
+            data ?: return arrayListOf()
 
-            val materials = mutableMapOf<String, Int>()
+            val materials = arrayListOf<String>()
             while (data.next()) {
                 val name = data.getString("material_name")
-                val cooldown = data.getInt("cooldown")
 
-                materials[name] = cooldown
+                materials.add(name)
             }
 
             return materials

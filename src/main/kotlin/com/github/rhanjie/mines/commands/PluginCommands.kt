@@ -258,16 +258,14 @@ class PluginCommands : CommandExecutor {
 
         val otherArgs = args.drop(1)
         for (recipeName in otherArgs) {
-            val section = Mines.access.config.getConfigurationSection("Recipes.$recipeName")
-
-            if (section == null) {
+            val materialsList = Mines.access.config.getStringList("Recipes.$recipeName")
+            if (materialsList.isEmpty()) {
                 player.sendMessage("${ChatColor.RED}Nie znaleziono zestawu o nazwie ${ChatColor.WHITE}'$recipeName'")
 
                 continue
             }
 
-            val materialsList = section.getValues(false)
-            for ((materialType, cooldown) in materialsList) {
+            for (materialType in materialsList) {
                 try {
                     Material.valueOf(materialType.toUpperCase())
                 }
