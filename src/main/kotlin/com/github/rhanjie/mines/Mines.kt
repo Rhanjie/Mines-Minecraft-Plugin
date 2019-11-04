@@ -1,10 +1,7 @@
 package com.github.rhanjie.mines
 
 import com.github.rhanjie.mines.commands.PluginCommands
-import com.github.rhanjie.mines.listeners.ClickBlockListener
-import com.github.rhanjie.mines.listeners.CraftListener
-import com.github.rhanjie.mines.listeners.DestroyBlockListener
-import com.github.rhanjie.mines.listeners.PlayerJoinKingdomListener
+import com.github.rhanjie.mines.listeners.*
 import com.github.rhanjie.mines.utilities.ConfigManager
 import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.github.rhanjie.mines.utilities.cache.MineRegion
@@ -96,6 +93,7 @@ class Mines : JavaPlugin() {
         manager.registerEvents(CraftListener(), this)
         manager.registerEvents(DestroyBlockListener(), this)
         manager.registerEvents(PlayerJoinKingdomListener(), this)
+        manager.registerEvents(PlayerLeaveKingdomListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {

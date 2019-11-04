@@ -139,7 +139,7 @@ class PluginCommands : CommandExecutor {
         //TODO: Add city members to region as a method (not tested yet)
         val playerDomain = DefaultDomain()
         for (memberUuid in kingdom.membersList) {
-            playerDomain.addPlayer(memberUuid)
+            playerDomain.addPlayer(player.uniqueId)
         }
 
         region.members = playerDomain
