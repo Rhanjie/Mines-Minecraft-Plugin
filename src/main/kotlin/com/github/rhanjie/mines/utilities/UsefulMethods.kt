@@ -209,32 +209,38 @@ class UsefulMethods {
             return query.resultSet
         }*/
 
-        //TODO: Optimize that method
         fun collectTaxes() {
-            Bukkit.getLogger().info("Nastał moment pobrania podatków")
+            Bukkit.getLogger().info("[Mines] Nastał moment pobrania podatków")
 
+            //TODO: Remove duplicate code
             this.collectTaxesForMines()
             this.collectTaxesForCraftingTables()
         }
 
         private fun collectTaxesForMines() {
             val query = databaseManager.selectQuery()
-            query.setQuery("SELECT kingdom_id, last_tax_date FROM mine_regions;")
+            query.setQuery("SELECT id, last_tax_date, kingdom_id FROM mine_regions;")
             query.execute()
 
             val resultSet = query.resultSet
             resultSet ?: return
 
-            val currentTime = Time.valueOf(LocalTime.now())
+            val currentTime = LocalDateTime.now()
             val extraHours = Mines.access.config.getLong("Mine.TaxHoursTime")
 
-            while (resultSet.next()) {
-                val time = resultSet.getTime(2)
-                time.toLocalTime().plusMinutes(extraHours)
+            val databaseManager = Mines.access.databaseManager
+            val transaction = databaseManager.transaction()
+            var updateQuery: UpdateQuery
 
-                if (currentTime.after(time)) {
+            transaction.start()
+
+            while (resultSet.next()) {
+                val regionId = resultSet.getInt(1)
+                val time = resultSet.getTimestamp(2).toLocalDateTime().plusHours(extraHours)
+
+                if (currentTime.isAfter(time)) {
                     val kingdomsManager = GameManagement.getKingdomManager()
-                    val kingdomUuid = resultSet.getString(1)
+                    val kingdomUuid = resultSet.getString(3)
 
                     if (!kingdomsManager.kingdomList.containsKey(UUID.fromString(kingdomUuid))) {
                         Bukkit.getLogger().severe("Nie znaleziono podanego krolestwa!")
@@ -253,11 +259,16 @@ class UsefulMethods {
                     }
 
                     kingdom.resourcepoints -= tax
-                    //TODO: Update database
 
-                    owner?.sendMessage("Pobrano podatek w wysokości $tax za kopalnię")
+                    updateQuery = databaseManager.updateQuery() as UpdateQuery
+                    updateQuery.setQuery("UPDATE mine_regions SET last_tax_date = '$currentTime' WHERE id = $regionId;")
+                    updateQuery.execute()
+
+                    owner?.sendMessage("Pobrano podatek w wysokości ${ChatColor.GOLD}$tax${ChatColor.WHITE} za kopalnię")
                 }
             }
+
+            transaction.commit()
         }
 
         private fun collectTaxesForCraftingTables() {
@@ -268,16 +279,20 @@ class UsefulMethods {
             val resultSet = query.resultSet
             resultSet ?: return
 
-            val currentTime = Time.valueOf(LocalTime.now())
+            val currentTime = LocalDateTime.now()
             val extraHours = Mines.access.config.getLong("Mine.TaxHoursTime")
 
-            val updatedCraftingTables = mutableMapOf<Int, Time>()
+            val databaseManager = Mines.access.databaseManager
+            val transaction = databaseManager.transaction()
+            var updateQuery: UpdateQuery
+
+            transaction.start()
+
             while (resultSet.next()) {
                 val craftingTableId = resultSet.getInt(1)
-                val time = resultSet.getTime(2)
-                time.toLocalTime().plusMinutes(extraHours)
+                val time = resultSet.getTimestamp(2).toLocalDateTime().plusHours(extraHours)
 
-                if (currentTime.after(time)) {
+                if (currentTime.isAfter(time)) {
                     val kingdomsManager = GameManagement.getKingdomManager()
                     val kingdomUuid = resultSet.getString(3)
 
@@ -298,25 +313,16 @@ class UsefulMethods {
                     }
 
                     kingdom.resourcepoints -= tax
-                    updatedCraftingTables[craftingTableId] = time
 
-                    owner?.sendMessage("Pobrano podatek w wysokości $tax za stół rzemieślniczy")
+                    updateQuery = databaseManager.updateQuery() as UpdateQuery
+                    updateQuery.setQuery("UPDATE kingdom_craftings SET last_tax_date = '$currentTime' WHERE id = $craftingTableId;")
+                    updateQuery.execute()
+
+                    owner?.sendMessage("Pobrano podatek w wysokości ${ChatColor.GOLD}$tax${ChatColor.WHITE} za stół rzemieślniczy")
                 }
             }
 
-            //TODO: Update database
-            if (updatedCraftingTables.isEmpty())
-                return
-
-            var mysqlCommand = "INSERT INTO table (id, last_tax_date) VALUES "
-            for ((id, lastTaxDate) in updatedCraftingTables) {
-                mysqlCommand += "($id, $lastTaxDate), "
-            }
-
-            mysqlCommand.removeRange(mysqlCommand.length - 3 until mysqlCommand.length)
-            mysqlCommand += " ON DUPLICATE KEY UPDATE last_tax_date = ${LocalDateTime.now()}"
-
-            Bukkit.getLogger().info(mysqlCommand)
+            transaction.commit()
         }
     }
 }

@@ -34,7 +34,7 @@ class Mines : JavaPlugin() {
 
         val minute = 1200L.toInt()
         this.server.scheduler.scheduleSyncRepeatingTask(this,
-            { UsefulMethods.collectTaxes() }, 0L, (minute * 1).toLong())
+            { UsefulMethods.collectTaxes() }, 0L, (minute * 15).toLong())
     }
 
     override fun onDisable() {
@@ -61,7 +61,7 @@ class Mines : JavaPlugin() {
             "region_name varchar(40) not null, kingdom_id varchar(40) not null, world_uuid varchar(255) NOT NULL, " +
             "center_point_x int NOT NULL, center_point_y int NOT NULL, center_point_z int NOT NULL, " +
             "width int NOT NULL, height int NOT NULL," +
-            "created_at datetime NOT NULL, last_tax_date datetime NOT NULL, " +
+            "created_at DATETIME NOT NULL, last_tax_date DATETIME NOT NULL, " +
             "KEY kingdom_id (kingdom_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createMineRegionsListTable)!!.execute()
@@ -70,7 +70,7 @@ class Mines : JavaPlugin() {
             "CREATE TABLE IF NOT EXISTS kingdom_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
             "kingdom_id varchar(40) not null, " +
             "position_x int NOT NULL, position_y int NOT NULL, position_z int NOT NULL, " +
-            "created_at datetime NOT NULL, last_tax_date datetime NOT NULL) " +
+            "created_at DATETIME NOT NULL, last_tax_date DATETIME NOT NULL) " +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createMineCraftingsListTable)!!.execute()

@@ -2,4 +2,4 @@
 The minecraft plugin for creating and managing mines
 
 ##### Current version:
-###### 0.1-SNAPSHOT
+###### 1.0-SNAPSHOT

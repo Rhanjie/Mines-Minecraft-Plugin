@@ -271,7 +271,7 @@ class PluginCommands : CommandExecutor {
                 }
 
                 catch (exception: IllegalArgumentException) {
-                    Bukkit.getLogger().warning("${ChatColor.RED} Nie znaleziono materialu o nazwie ${ChatColor.WHITE}$materialType")
+                    Bukkit.getLogger().warning("Nie znaleziono materialu o nazwie ${ChatColor.WHITE}$materialType")
 
                     continue
                 }
