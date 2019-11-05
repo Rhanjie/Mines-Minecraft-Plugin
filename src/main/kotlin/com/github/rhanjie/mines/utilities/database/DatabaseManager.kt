@@ -1,5 +1,7 @@
 package com.github.rhanjie.mines.utilities.database
 
+import com.github.rhanjie.mines.Mines
+import org.bukkit.Bukkit
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.SQLException
@@ -17,7 +19,7 @@ class DatabaseManager constructor(connectionString: String, user: String, passwo
         this.reconnect()
     }
 
-    fun setConnectionDetails(connectionString: String, user: String, password: String) {
+    private fun setConnectionDetails(connectionString: String, user: String, password: String) {
         this.connectionString = connectionString
         this.user = user
         this.password = password
@@ -50,7 +52,8 @@ class DatabaseManager constructor(connectionString: String, user: String, passwo
         }
 
         catch (exception: SQLException) {
-            println("${ChatColor.RED}Couldn't connect to database! Plugin are not working properly!")
+            Bukkit.getLogger().severe("Couldn't connect to database! Disabling plugin...")
+            Bukkit.getPluginManager().disablePlugin(Mines.access)
 
             exception.printStackTrace()
         }

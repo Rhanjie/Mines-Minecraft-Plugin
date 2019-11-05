@@ -25,7 +25,7 @@ import java.util.*
 
 class PluginCommands : CommandExecutor {
     override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
-        if (args.size == 0)
+        if (args.isEmpty())
             return helpCommand(sender)
 
         if (!UsefulMethods.isPlayer(sender))
@@ -34,16 +34,60 @@ class PluginCommands : CommandExecutor {
         val player = sender as Player
 
         when (args[0].toLowerCase()) {
-            "h", "help"             -> return helpCommand(player)
-            "i", "info"             -> return infoCommand(player)
-            "c", "create"           -> return createCommand(player, args)
-            "r", "remove"           -> return removeCommand(player)
-            "ac", "add_crafting"    -> return addCrafting(player, args)
-            "rc", "remove_crafting" -> return removeCrafting(player, args)
-
-            //...
+            "h", "help"         -> return helpCommand(player)
+            "i", "info"         -> return infoCommand(player)
+            "s", "structures"   -> return false
+            "c", "create"       -> return createSubCommand(player, args)
+            "r", "remove"       -> return removeSubCommand(player, args)
+            "rr", "reset"       -> return false
 
             else -> sender.sendMessage("${ChatColor.RED}Nieznana komenda!")
+        }
+
+        return false
+    }
+
+    private fun createSubCommand(player: Player, args: Array<out String>): Boolean {
+        val otherArgs = args.drop(1)
+
+        if (otherArgs.isEmpty()) {
+            player.sendMessage("${ChatColor.RED}Brakuje obiektu, który ma zostać stworzony!")
+            player.sendMessage("Dostępne opcje: ${ChatColor.GOLD}mine , crafting <zestawy_receptur>")
+
+            return false
+        }
+
+        when(otherArgs[0].toLowerCase()) {
+            "m", "mine"      -> return createCommand(player, otherArgs.toTypedArray())
+            "c", "crafting"  -> return addCrafting(player, otherArgs.toTypedArray())
+
+            else -> {
+                player.sendMessage("${ChatColor.RED}Nieznany obiekt do stworzenia!")
+                player.sendMessage("Dostępne opcje: ${ChatColor.GOLD}mine , crafting <zestawy_receptur>")
+            }
+        }
+
+        return false
+    }
+
+    private fun removeSubCommand(player: Player, args: Array<out String>): Boolean {
+        val otherArgs = args.drop(1)
+
+        if (otherArgs.isEmpty()) {
+            player.sendMessage("${ChatColor.RED}Brakuje obiektu, który ma zostać usunięty!")
+            player.sendMessage("Dostępne opcje: ${ChatColor.GOLD}mine , crafting")
+
+            return false
+        }
+
+        when(otherArgs[0].toLowerCase()) {
+            "m", "mine"      -> return removeCommand(player)
+            "c", "crafting"  -> return removeCrafting(player, otherArgs.toTypedArray())
+
+            else -> {
+                player.sendMessage("${ChatColor.RED}Nieznany obiekt do usunięcia!")
+                player.sendMessage("Dostępne opcje: ${ChatColor.GOLD}mine , crafting")
+            }
         }
 
         return false
@@ -53,12 +97,12 @@ class PluginCommands : CommandExecutor {
     private fun helpCommand(sender: CommandSender): Boolean {
         val help = StringBuilder().apply {
             append("--- [LISTA KOMEND] ---\n")
-            append("${ChatColor.GREEN}/mines help\n")
-            append("${ChatColor.GREEN}/mines info\n")
-            append("${ChatColor.GREEN}/mines c / create\n")
-            append("${ChatColor.GREEN}/mines r / remove\n")
-            append("${ChatColor.GREEN}/mines ac / create_crafting\n")
-            append("${ChatColor.RED}/mines rc / remove_crafting\n")
+            append("${ChatColor.GREEN}/k help\n")
+            append("${ChatColor.GREEN}/k info\n")
+            append("${ChatColor.RED}/k structures\n")
+            append("${ChatColor.GREEN}/k create <obiekt>\n")
+            append("${ChatColor.GREEN}/k remove <obiekt>\n")
+            append("${ChatColor.RED}/k reset\n")
 
         }
 
@@ -71,7 +115,7 @@ class PluginCommands : CommandExecutor {
         //DO NOT MODIFY THIS METHOD
 
         val help = StringBuilder().apply {
-            append("${ChatColor.GREEN}-------- Mines 1.0-SNAPSHOT --------\n")
+            append("${ChatColor.GREEN}-------- Mines 1.1-SNAPSHOT --------\n")
             append("${ChatColor.GOLD}Author: ${ChatColor.WHITE}Marcin 'RhAnjiE' Dyla\n")
             append("${ChatColor.GOLD}Github: ${ChatColor.WHITE}https://github.com/Rhanjie\n")
             append("${ChatColor.GOLD}Linkedin: ${ChatColor.WHITE}https://linkedin.com/in/rhanjie/\n")
@@ -137,12 +181,13 @@ class PluginCommands : CommandExecutor {
         }
 
         //TODO: Add city members to region as a method (not tested yet)
-        val playerDomain = DefaultDomain()
+        val playerDomain = region.members
         for (memberUuid in kingdom.membersList) {
-            playerDomain.addPlayer(player.uniqueId)
+            playerDomain.addPlayer(memberUuid)
         }
 
         region.members = playerDomain
+        regionsManager.save()
 
         if (args.size > 1) {
             val biomeType = args[1]
@@ -153,8 +198,6 @@ class PluginCommands : CommandExecutor {
             world.setBiome(location.blockX, location.blockZ, biome)
         }
 
-        location.y += 1
-        location.block.type = BEDROCK
         location.y += 1
         location.block.type = BEACON
 
@@ -278,6 +321,12 @@ class PluginCommands : CommandExecutor {
 
                 checkedMaterialsList.add(materialType)
             }
+        }
+
+        if (checkedMaterialsList.isEmpty()) {
+            player.sendMessage("${ChatColor.RED}Musisz ustawić przynajmniej jeden zestaw przepisów, aby utworzyć stół rzemieślniczy!")
+
+            return false
         }
 
         val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location

@@ -243,7 +243,7 @@ class UsefulMethods {
                     val kingdomUuid = resultSet.getString(3)
 
                     if (!kingdomsManager.kingdomList.containsKey(UUID.fromString(kingdomUuid))) {
-                        Bukkit.getLogger().severe("Nie znaleziono podanego krolestwa!")
+                        Bukkit.getLogger().severe("[Mines] Nie znaleziono podanego krolestwa!")
 
                         continue
                     }
@@ -297,7 +297,7 @@ class UsefulMethods {
                     val kingdomUuid = resultSet.getString(3)
 
                     if (!kingdomsManager.kingdomList.containsKey(UUID.fromString(kingdomUuid))) {
-                        Bukkit.getLogger().severe("Nie znaleziono podanego krolestwa!")
+                        Bukkit.getLogger().severe("[Mines] Nie znaleziono podanego krolestwa!")
 
                         continue
                     }

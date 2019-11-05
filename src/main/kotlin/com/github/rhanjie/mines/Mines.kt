@@ -6,6 +6,7 @@ import com.github.rhanjie.mines.utilities.ConfigManager
 import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.github.rhanjie.mines.utilities.cache.MineRegion
 import com.github.rhanjie.mines.utilities.database.DatabaseManager
+import org.bukkit.Bukkit
 import org.bukkit.plugin.java.JavaPlugin
 
 class Mines : JavaPlugin() {
@@ -83,7 +84,7 @@ class Mines : JavaPlugin() {
     }
 
     private fun registerCommands() {
-        this.getCommand("mines")!!.setExecutor(PluginCommands())
+        this.getCommand("k")!!.setExecutor(PluginCommands())
     }
 
     private fun registerListeners() {
@@ -106,6 +107,7 @@ class Mines : JavaPlugin() {
         catch (exception: ClassNotFoundException) {
             exception.printStackTrace()
 
+            Bukkit.getPluginManager().disablePlugin(this)
             return false
         }
     }
@@ -117,8 +119,12 @@ class Mines : JavaPlugin() {
         val username = config.getString("MySQL.Username")
         val password = config.getString("MySQL.Password")
 
-        if (hostname == null || port == null || database == null || username == null || password == null)
+        if (hostname == null || port == null || database == null || username == null || password == null) {
+            Bukkit.getPluginManager().disablePlugin(this)
+
             return false
+
+        }
 
         val connectionString = "jdbc:mysql://$hostname:$port/$database"
         databaseManager = DatabaseManager(connectionString, username, password)
