@@ -5,8 +5,9 @@ import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
+import com.sk89q.worldedit.regions.selector.CuboidRegionSelector
+import com.sk89q.worldedit.world.World
 import com.sk89q.worldguard.WorldGuard
-import com.sk89q.worldguard.domains.DefaultDomain
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
 import com.songoda.kingdoms.manager.game.GameManagement
@@ -14,7 +15,6 @@ import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Material
 import org.bukkit.Material.BEACON
-import org.bukkit.Material.BEDROCK
 import org.bukkit.block.Biome
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
@@ -111,7 +111,7 @@ class PluginCommands : CommandExecutor {
     }
 
     /******************************************************************************************************************/
-    private fun infoCommand(sender: CommandSender): Boolean {
+    private fun infoCommand(player: Player): Boolean {
         //DO NOT MODIFY THIS METHOD
 
         val help = StringBuilder().apply {
@@ -121,7 +121,7 @@ class PluginCommands : CommandExecutor {
             append("${ChatColor.GOLD}Linkedin: ${ChatColor.WHITE}https://linkedin.com/in/rhanjie/\n")
         }
 
-        sender.sendMessage(help.toString())
+        player.sendMessage(help.toString())
         return true
     }
 
@@ -144,7 +144,8 @@ class PluginCommands : CommandExecutor {
         val instance = WorldGuard.getInstance()
         val container = instance.platform.regionContainer
 
-        val regionsManager = container.get(BukkitAdapter.adapt(world)) ?: return false
+        val worldEditWorld: World = BukkitAdapter.adapt(world)
+        val regionsManager = container.get(worldEditWorld) ?: return false
         val regionName = "${kingdom.kingdomName}_mine_region"
 
         //TODO: Check in database
@@ -154,7 +155,7 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        WorldEdit.getInstance()
+        val worldEditInstance = WorldEdit.getInstance()
 
         val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
         val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
@@ -165,6 +166,23 @@ class PluginCommands : CommandExecutor {
             player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie kopalni!")
 
             return false
+        }
+
+        if (args.size > 1) {
+            val biomeType = args[1]
+            val biome: Biome
+
+            try { biome = Biome.valueOf(biomeType.toUpperCase()) }
+            catch (exception: IllegalArgumentException) {
+                player.sendMessage("${ChatColor.RED}Nie znaleziono biomu o nazwie ${ChatColor.WHITE}$biomeType")
+
+                return false
+            }
+
+            val cuboidSelection = CuboidRegionSelector(worldEditWorld, firstPoint, secondPoint)
+            //TODO: How to change the biome?!
+
+            world.setBiome(location.blockX, location.blockZ, biome)
         }
 
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
@@ -189,14 +207,6 @@ class PluginCommands : CommandExecutor {
         region.members = playerDomain
         regionsManager.save()
 
-        if (args.size > 1) {
-            val biomeType = args[1]
-
-            player.sendMessage("${ChatColor.GOLD} $biomeType")
-
-            val biome: Biome = Biome.valueOf(biomeType.toUpperCase())
-            world.setBiome(location.blockX, location.blockZ, biome)
-        }
 
         location.y += 1
         location.block.type = BEACON

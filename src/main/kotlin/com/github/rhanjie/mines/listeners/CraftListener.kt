@@ -37,13 +37,19 @@ class CraftListener: Listener {
         val player = event.whoClicked as Player
         val block = player.getTargetBlock(null, 5)
 
+        if (event.isShiftClick) {
+            player.sendMessage("${ChatColor.RED}Musisz tworzyć przedmioty pojedynczo!")
+
+            return
+        }
+
         //FABLED KINGDOMS VARIABLES
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
 
         if (kingdom == null) {
-            player.sendMessage("Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
+            player.sendMessage("${ChatColor.RED}Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
             event.isCancelled = true
             return
         }
@@ -58,7 +64,7 @@ class CraftListener: Listener {
 
         val uuidOfCraftingTableOwner = result.getString("kingdom_id")
         if (uuidOfCraftingTableOwner != kingdom.kingdomUuid.toString()) {
-            player.sendMessage("Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
+            player.sendMessage("${ChatColor.RED}Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
             event.isCancelled = true
 
             return
