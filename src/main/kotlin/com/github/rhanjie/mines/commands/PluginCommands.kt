@@ -146,7 +146,7 @@ class PluginCommands : CommandExecutor {
 
         val worldEditWorld: World = BukkitAdapter.adapt(world)
         val regionsManager = container.get(worldEditWorld) ?: return false
-        val regionName = "${kingdom.kingdomName}_mine_region"
+        val regionName = "${kingdom.kingdomUuid}_mine_region"
 
         //TODO: Check in database
         if (regionsManager.hasRegion(regionName)) {
@@ -185,6 +185,8 @@ class PluginCommands : CommandExecutor {
             world.setBiome(location.blockX, location.blockZ, biome)
         }
 
+        //TODO: Check if not colliding with kingdom area
+
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
         regionsManager.addRegion(region)
 
@@ -198,7 +200,7 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Add city members to region as a method (not tested yet)
+        //TODO: Add city members (not tested yet)
         val playerDomain = region.members
         for (memberUuid in kingdom.membersList) {
             playerDomain.addPlayer(memberUuid)
@@ -243,7 +245,7 @@ class PluginCommands : CommandExecutor {
         val container = instance.platform.regionContainer
 
         val regionsManager = container.get(BukkitAdapter.adapt(world)) ?: return false
-        val regionName = "${kingdom.kingdomName}_mine_region"
+        val regionName = "${kingdom.kingdomUuid}_mine_region"
 
         if (!regionsManager.hasRegion(regionName)) {
             player.sendMessage("${ChatColor.RED}Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED} nie istnieje!")

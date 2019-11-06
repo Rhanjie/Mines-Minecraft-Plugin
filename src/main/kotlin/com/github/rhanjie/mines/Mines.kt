@@ -95,6 +95,7 @@ class Mines : JavaPlugin() {
         manager.registerEvents(DestroyBlockListener(), this)
         manager.registerEvents(PlayerJoinKingdomListener(), this)
         manager.registerEvents(PlayerLeaveKingdomListener(), this)
+        manager.registerEvents(KingdomDeleteListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {

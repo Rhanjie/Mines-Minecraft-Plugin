@@ -15,12 +15,11 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import java.util.*
 
-//KingdomMemberJoinEvent
 class PlayerJoinKingdomListener: Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public fun onPlayerJoinKingdom(event: KingdomMemberJoinEvent) {
         val kingdom = event.kingdom
-        val regionName = "${kingdom.kingdomName}_mine_region"
+        val regionName = "${kingdom.kingdomUuid}_mine_region"
         val world: World?
 
         world = if (event.kingdom.home_loc == null) {

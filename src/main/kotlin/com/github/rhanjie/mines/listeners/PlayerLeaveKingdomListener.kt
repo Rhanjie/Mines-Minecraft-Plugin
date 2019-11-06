@@ -20,7 +20,10 @@ class PlayerLeaveKingdomListener: Listener {
     public fun onPlayerLeaveKingdom(event: KingdomMemberLeaveEvent) {
         Bukkit.getLogger().info("------------ GRACZ OPUSCIL KROLESTWO!! ------------")
 
-        val regionName = "${event.kingdomName}_mine_region"
+        Bukkit.getLogger().info("${event.kp.kingdomUuid}")
+        Bukkit.getLogger().info(event.kp.kingdomName)
+
+        val regionName = "${event.kp.kingdomUuid}_mine_region"
         val data = UsefulMethods.getRegionDataByName(regionName)
         if (data == null || !data.next()) {
             return
