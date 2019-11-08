@@ -22,6 +22,7 @@ class KingdomDeleteListener: Listener {
         val kingdom = event.kingdom
         val kingdomUuid = kingdom.kingdomUuid.toString()
         val world = BukkitAdapter.adapt(kingdom.home_loc.world)
+        val unusedBlocksToRemove = Mines.access.blocksToRemove
 
         var data = UsefulMethods.getCraftingsFromKingdomUuid(kingdomUuid)
 
@@ -43,6 +44,7 @@ class KingdomDeleteListener: Listener {
             }
 
             //TODO: Call command that change block
+            else unusedBlocksToRemove.add(location)
 
             UsefulMethods.removeCraftingInDatabase(craftingId)
         }
@@ -50,7 +52,6 @@ class KingdomDeleteListener: Listener {
         transaction.commit()
 
         val regionName = "${kingdom.kingdomUuid}_mine_region"
-
         data = UsefulMethods.getRegionDataByName(regionName)
 
         if (data != null && data.next()) {
@@ -64,6 +65,7 @@ class KingdomDeleteListener: Listener {
             }
 
             //TODO: Call command that change block
+            else unusedBlocksToRemove.add(location)
         }
 
         val instance = WorldGuard.getInstance()
@@ -73,6 +75,7 @@ class KingdomDeleteListener: Listener {
         regionsManager.removeRegion(regionName)
         UsefulMethods.removeMineFromDatabase(regionName)
 
+        Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "km reset")
         Bukkit.getPlayer(kingdom.king)?.sendMessage("${ChatColor.GREEN}Pomyślnie usunięto wszystkie stoły rzemieślnicze i regiony!")
     }
 }

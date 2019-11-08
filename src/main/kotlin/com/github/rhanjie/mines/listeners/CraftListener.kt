@@ -15,6 +15,7 @@ import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.inventory.InventoryType.SlotType
 import org.bukkit.event.inventory.InventoryType.WORKBENCH
 import org.bukkit.inventory.ItemStack
+import java.time.LocalDateTime
 
 class CraftListener: Listener {
     @EventHandler(priority = EventPriority.NORMAL)
@@ -91,11 +92,27 @@ class CraftListener: Listener {
             return
         }
 
-        //TODO: Check if player has no crafting cooldown
-        val cooldown = Mines.access.config.getInt("Cooldown.$itemType")
+        val playersWithCooldown = Mines.access.playersWithCooldown
 
+        val now = LocalDateTime.now()
+        if (playersWithCooldown.contains(player.uniqueId)) {
+            val cooldownTime = playersWithCooldown[player.uniqueId]
+
+            if (now.isBefore(cooldownTime)) {
+                player.sendMessage("${ChatColor.RED}Musisz poczekać, zanim będziesz mógł stworzyć nowy przedmiot!")
+                event.isCancelled = true
+
+                return
+            }
+
+            else playersWithCooldown.remove(player.uniqueId)
+        }
+
+        val cooldown = Mines.access.config.getInt("Cooldown.$itemType").toLong()
         if (cooldown > 0) {
-            //TODO: Add cooldown
+            val cooldownTime = now.plusSeconds(cooldown)
+
+            playersWithCooldown[player.uniqueId] = cooldownTime
         }
     }
 }

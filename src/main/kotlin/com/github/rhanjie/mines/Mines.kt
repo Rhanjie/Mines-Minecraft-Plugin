@@ -7,7 +7,10 @@ import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.github.rhanjie.mines.utilities.cache.MineRegion
 import com.github.rhanjie.mines.utilities.database.DatabaseManager
 import org.bukkit.Bukkit
+import org.bukkit.Location
 import org.bukkit.plugin.java.JavaPlugin
+import java.time.LocalDateTime
+import java.util.*
 
 class Mines : JavaPlugin() {
     companion object {
@@ -19,6 +22,8 @@ class Mines : JavaPlugin() {
         private set
 
     val mineRegions = mutableMapOf<String, MineRegion>()
+    val blocksToRemove = mutableListOf<Location>()
+    val playersWithCooldown = mutableMapOf<UUID, LocalDateTime>()
 
     override fun onEnable() {
         access = this

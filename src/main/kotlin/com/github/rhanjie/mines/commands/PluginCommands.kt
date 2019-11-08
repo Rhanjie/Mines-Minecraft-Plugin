@@ -20,26 +20,33 @@ import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.ItemMeta
 import java.util.*
 
 
 class PluginCommands : CommandExecutor {
     override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
         if (args.isEmpty())
-            return helpCommand(sender)
+            return this.helpCommand(sender)
 
-        if (!UsefulMethods.isPlayer(sender))
+        if (args[0].toLowerCase() == "reset")
+            return this.clearUnusedBlocks(sender, args)
+
+        if (!UsefulMethods.isPlayer(sender)) {
+            sender.sendMessage("[Mines] Tylko gracz może używać komend tego pluginu")
+
             return false
+        }
 
         val player = sender as Player
 
         when (args[0].toLowerCase()) {
-            "h", "help"         -> return helpCommand(player)
-            "i", "info"         -> return infoCommand(player)
-            "s", "structures"   -> return false
-            "c", "create"       -> return createSubCommand(player, args)
-            "r", "remove"       -> return removeSubCommand(player, args)
-            "rr", "reset"       -> return false
+            "h", "help"         -> return this.helpCommand(player)
+            "i", "info"         -> return this.infoCommand(player)
+            "s", "structures"   -> return this.structuresListCommand(player)
+            "c", "create"       -> return this.createSubCommand(player, args)
+            "r", "remove"       -> return this.removeSubCommand(player, args)
 
             else -> sender.sendMessage("${ChatColor.RED}Nieznana komenda!")
         }
@@ -116,12 +123,42 @@ class PluginCommands : CommandExecutor {
 
         val help = StringBuilder().apply {
             append("${ChatColor.GREEN}-------- Mines 1.1-SNAPSHOT --------\n")
+            append("${ChatColor.GOLD}Tested minecraft version: ${ChatColor.WHITE}1.13.2\n\n")
             append("${ChatColor.GOLD}Author: ${ChatColor.WHITE}Marcin 'RhAnjiE' Dyla\n")
             append("${ChatColor.GOLD}Github: ${ChatColor.WHITE}https://github.com/Rhanjie\n")
             append("${ChatColor.GOLD}Linkedin: ${ChatColor.WHITE}https://linkedin.com/in/rhanjie/\n")
         }
 
         player.sendMessage(help.toString())
+        return true
+    }
+
+    /******************************************************************************************************************/
+    private fun structuresListCommand(player: Player): Boolean {
+        //TODO: Not finished yet
+
+        //FABLED KINGDOMS VARIABLES
+        val playerManager = GameManagement.getPlayerManager()
+        val kingdomPlayer = playerManager.getSession(player)
+        val kingdom = kingdomPlayer.kingdom
+
+        if (kingdom == null || kingdom.king != player.uniqueId) {
+            player.sendMessage("${ChatColor.RED} Musisz być zarządcą królestwa, aby otworzyć menu zarządzania kopalnią!")
+
+            return false
+        }
+
+        val inventory = Bukkit.createInventory(null, 9,
+            "Menu zarządzania kopalnią królestwa ${ChatColor.GOLD}${kingdom.kingdomName}")
+
+        val testItem = ItemStack(Material.BOOK)
+
+        if (testItem.itemMeta != null) {
+            (testItem.itemMeta as ItemMeta).setDisplayName("Testowy przedmiot!")
+        }
+
+        inventory.addItem(testItem)
+
         return true
     }
 
@@ -401,6 +438,31 @@ class PluginCommands : CommandExecutor {
         UsefulMethods.removeCraftingInDatabase(craftingId)
 
         location.block.type = Material.AIR
+
+        return true
+    }
+
+    /******************************************************************************************************************/
+    private fun clearUnusedBlocks(sender: CommandSender, args: Array<out String>): Boolean {
+        val unusedBlocks = Mines.access.blocksToRemove
+
+        if (!sender.hasPermission("Mines.ClearCommand")) {
+            sender.sendMessage("${ChatColor.RED}Nie masz uprawnień, aby używać tej metody!")
+
+            return false
+        }
+
+        if (unusedBlocks.isEmpty()) {
+            sender.sendMessage("${ChatColor.RED}Brak bloków do wyczyszczenia!")
+
+            return  false
+        }
+
+        for (location in unusedBlocks) {
+            location.block.type = Material.AIR
+        }
+
+        sender.sendMessage("${ChatColor.GREEN}Wyczyszczono nieużywane bloki")
 
         return true
     }
