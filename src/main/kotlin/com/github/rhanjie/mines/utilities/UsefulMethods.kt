@@ -2,12 +2,15 @@ package com.github.rhanjie.mines.utilities
 
 import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.database.UpdateQuery
+import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
+import com.sk89q.worldguard.WorldGuard
 import com.sk89q.worldguard.protection.managers.RegionManager
 import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Location
+import org.bukkit.Material
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.sql.ResultSet
@@ -265,7 +268,26 @@ class UsefulMethods {
                     val owner = Bukkit.getPlayer(kingdom.king)
 
                     if (kingdom.resourcepoints < tax) {
-                        owner?.sendMessage("${ChatColor.RED}Twoje królestwo nie stać na opłacenie podatku!")
+                        owner?.sendMessage("${ChatColor.RED}Twoje królestwo nie stać na " +
+                                "opłacenie podatku za kopalnię, która została usunięta!")
+
+                        val x = resultSet.getInt("center_point_x").toDouble()
+                        val y = resultSet.getInt("center_point_y").toDouble()
+                        val z = resultSet.getInt("center_point_z").toDouble()
+
+                        val kingdomWorld = kingdom.home_loc.world
+                        val location = Location(kingdomWorld, x, y, z)
+                        location.block.type = Material.AIR
+
+                        val instance = WorldGuard.getInstance()
+                        val container = instance.platform.regionContainer
+
+                        val regionName = "${kingdom.kingdomUuid}_mine_region"
+                        val worldEditWorld = BukkitAdapter.adapt(kingdom.home_loc.world)
+                        val regionsManager = container.get(worldEditWorld) ?: return
+
+                        regionsManager.removeRegion(regionName)
+                        this.removeMineFromDatabase(regionName)
 
                         continue
                     }
@@ -285,7 +307,7 @@ class UsefulMethods {
 
         private fun collectTaxesForCraftingTables() {
             val query = databaseManager.selectQuery()
-            query.setQuery("SELECT id, last_tax_date, kingdom_id FROM kingdom_craftings;")
+            query.setQuery("SELECT id, last_tax_date, kingdom_id FROM kingdom_craftings ORDER BY created_at DESC;")
             query.execute()
 
             val resultSet = query.resultSet
@@ -319,7 +341,17 @@ class UsefulMethods {
                     val owner = Bukkit.getPlayer(kingdom.king)
 
                     if (kingdom.resourcepoints < tax) {
-                        owner?.sendMessage("${ChatColor.RED}Twoje królestwo nie stać na opłacenie podatku!")
+                        owner?.sendMessage("${ChatColor.RED}Twoje królestwo nie stać na " +
+                                "opłacenie podatku za stół rzemieślniczy, który został usunięty!")
+
+                        val x = resultSet.getInt("position_x").toDouble()
+                        val y = resultSet.getInt("position_y").toDouble()
+                        val z = resultSet.getInt("position_z").toDouble()
+
+                        val location = Location(kingdom.home_loc.world, x, y, z)
+                        location.block.type = Material.AIR
+
+                        this.removeCraftingInDatabase(craftingTableId)
 
                         continue
                     }

@@ -229,7 +229,15 @@ class PluginCommands : CommandExecutor {
             world.setBiome(location.blockX, location.blockZ, biome)
         }
 
+        val maxDistance = Mines.access.config.getInt("Mine.MaxDistance")
+        if (location.distance(kingdom.home_loc) > maxDistance) {
+            player.sendMessage("${ChatColor.RED}Za duży dystans pomiędzy królestwem a kopalnią!")
+
+            return false
+        }
+
         //TODO: Check if not colliding with kingdom area
+        kingdom.extraLandClaims
 
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
         regionsManager.addRegion(region)

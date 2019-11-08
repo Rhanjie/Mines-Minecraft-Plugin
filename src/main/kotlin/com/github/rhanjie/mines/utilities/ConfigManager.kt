@@ -33,8 +33,9 @@ class ConfigManager {
             config.addDefault("MySQL.Username", "root")
             config.addDefault("MySQL.Password", "")
 
-            config.addDefault("Mine.Width", 100)
-            config.addDefault("Mine.Height", 100)
+            config.addDefault("Mine.Width", 16)
+            config.addDefault("Mine.Height", 16)
+            config.addDefault("Mine.MaxDistance", 50)
             config.addDefault("Mine.CreateCost", 200)
             config.addDefault("Mine.Tax", 50)
 
