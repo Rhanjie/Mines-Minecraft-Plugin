@@ -97,12 +97,12 @@ class PluginCommands : CommandExecutor {
     private fun helpCommand(sender: CommandSender): Boolean {
         val help = StringBuilder().apply {
             append("--- [LISTA KOMEND] ---\n")
-            append("${ChatColor.GREEN}/k help\n")
-            append("${ChatColor.GREEN}/k info\n")
-            append("${ChatColor.RED}/k structures\n")
-            append("${ChatColor.GREEN}/k create <obiekt>\n")
-            append("${ChatColor.GREEN}/k remove <obiekt>\n")
-            append("${ChatColor.RED}/k reset\n")
+            append("${ChatColor.GREEN}/km help\n")
+            append("${ChatColor.GREEN}/km info\n")
+            append("${ChatColor.RED}/km structures\n")
+            append("${ChatColor.GREEN}/km create <obiekt>\n")
+            append("${ChatColor.GREEN}/km remove <obiekt>\n")
+            append("${ChatColor.RED}/km reset\n")
 
         }
 
@@ -136,6 +136,13 @@ class PluginCommands : CommandExecutor {
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
             player.sendMessage("${ChatColor.RED} Nie możesz założyć kopalni nie będąc zarządcą królestwa!")
+
+            return false
+        }
+
+        if (kingdom.home_loc == null) {
+            player.sendMessage("${ChatColor.RED} Królestwo nie ma ustalonej pozycji domowej!")
+            player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/k sethome ${ChatColor.RED}i spróbuj ponownie")
 
             return false
         }
@@ -299,6 +306,13 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
+        if (kingdom.home_loc == null) {
+            player.sendMessage("${ChatColor.RED} Królestwo nie ma ustalonej pozycji domowej!")
+            player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/k sethome ${ChatColor.RED}i spróbuj ponownie")
+
+            return false
+        }
+
         val craftingTableCreateCost = Mines.access.config.getInt("Mine.CreateCraftingTableCost")
         if (kingdom.resourcepoints < craftingTableCreateCost) {
             player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie stołu rzemieślniczego!")
@@ -307,6 +321,7 @@ class PluginCommands : CommandExecutor {
         }
 
         //TODO: Check if position is in the kingdom region
+        kingdom.land
         //kingdom.land
 
         val checkedMaterialsList = arrayListOf<String>()

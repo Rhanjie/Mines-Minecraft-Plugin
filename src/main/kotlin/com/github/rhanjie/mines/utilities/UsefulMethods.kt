@@ -160,8 +160,7 @@ class UsefulMethods {
 
         fun getCraftingsFromKingdomUuid(kingdomUuid: String): ResultSet? {
             val query = databaseManager.selectQuery()
-            val preparedStatement = query.setQuery("SELECT * FROM mine_craftings " +
-                    "WHERE kingdom_uuid = ?;")
+            val preparedStatement = query.setQuery("SELECT * FROM kingdom_craftings WHERE kingdom_id = ?;")
 
             preparedStatement ?: return null
             preparedStatement.setString(1, kingdomUuid)

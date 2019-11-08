@@ -84,7 +84,7 @@ class Mines : JavaPlugin() {
     }
 
     private fun registerCommands() {
-        this.getCommand("k")!!.setExecutor(PluginCommands())
+        this.getCommand("km")!!.setExecutor(PluginCommands())
     }
 
     private fun registerListeners() {
@@ -99,17 +99,17 @@ class Mines : JavaPlugin() {
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {
-        try {
+        return try {
             Class.forName("com.mysql.jdbc.Driver")
 
-            return true
+            true
         }
 
         catch (exception: ClassNotFoundException) {
             exception.printStackTrace()
 
             Bukkit.getPluginManager().disablePlugin(this)
-            return false
+            false
         }
     }
 

@@ -23,7 +23,7 @@ class KingdomDeleteListener: Listener {
         val kingdomUuid = kingdom.kingdomUuid.toString()
         val world = BukkitAdapter.adapt(kingdom.home_loc.world)
 
-        val data = UsefulMethods.getCraftingsFromKingdomUuid(kingdomUuid)
+        var data = UsefulMethods.getCraftingsFromKingdomUuid(kingdomUuid)
 
         val databaseManager = Mines.access.databaseManager
         val transaction = databaseManager.transaction()
@@ -38,7 +38,11 @@ class KingdomDeleteListener: Listener {
             val z = data.getInt("position_z").toDouble()
 
             val location = Location(kingdom.home_loc.world, x, y, z)
-            location.block.type = Material.AIR
+            if (!event.isAsynchronous) {
+                location.block.type = Material.AIR
+            }
+
+            //TODO: Call command that change block
 
             UsefulMethods.removeCraftingInDatabase(craftingId)
         }
@@ -46,6 +50,21 @@ class KingdomDeleteListener: Listener {
         transaction.commit()
 
         val regionName = "${kingdom.kingdomUuid}_mine_region"
+
+        data = UsefulMethods.getRegionDataByName(regionName)
+
+        if (data != null && data.next()) {
+            val x = data.getInt("center_point_x").toDouble()
+            val y = data.getInt("center_point_y").toDouble()
+            val z = data.getInt("center_point_z").toDouble()
+
+            val location = Location(kingdom.home_loc.world, x, y, z)
+            if (!event.isAsynchronous) {
+                location.block.type = Material.AIR
+            }
+
+            //TODO: Call command that change block
+        }
 
         val instance = WorldGuard.getInstance()
         val container = instance.platform.regionContainer

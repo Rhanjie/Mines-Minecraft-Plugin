@@ -31,7 +31,7 @@ class DestroyBlockListener: Listener {
 
         val player = event.player
         player.sendMessage("${ChatColor.RED}Nie mozesz niszczyc serca kopalni!")
-        player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/mines remove${ChatColor.RED}, aby usunąć.")
+        player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/km remove mine${ChatColor.RED}, aby usunąć.")
 
         event.isCancelled = true
     }
@@ -45,7 +45,7 @@ class DestroyBlockListener: Listener {
 
         val player = event.player
         player.sendMessage("${ChatColor.RED}Nie mozesz niszczyc zarejestrowanego stołu rzemieślniczego!")
-        player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/mines rc${ChatColor.RED}, aby usunąć.")
+        player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/km remove crafting${ChatColor.RED}, aby usunąć.")
 
         event.isCancelled = true
     }
