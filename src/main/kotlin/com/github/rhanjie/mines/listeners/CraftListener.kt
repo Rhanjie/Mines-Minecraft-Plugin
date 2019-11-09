@@ -15,7 +15,10 @@ import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.inventory.InventoryType.SlotType
 import org.bukkit.event.inventory.InventoryType.WORKBENCH
 import org.bukkit.inventory.ItemStack
+import java.time.Duration
 import java.time.LocalDateTime
+import kotlin.time.ExperimentalTime
+import kotlin.time.toKotlinDuration
 
 class CraftListener: Listener {
     @EventHandler(priority = EventPriority.NORMAL)
@@ -40,6 +43,7 @@ class CraftListener: Listener {
 
         if (event.isShiftClick) {
             player.sendMessage("${ChatColor.RED}Musisz tworzyć przedmioty pojedynczo!")
+            event.isCancelled = true
 
             return
         }
@@ -98,8 +102,10 @@ class CraftListener: Listener {
         if (playersWithCooldown.contains(player.uniqueId)) {
             val cooldownTime = playersWithCooldown[player.uniqueId]
 
+            val seconds = Duration.between(now, cooldownTime).seconds
             if (now.isBefore(cooldownTime)) {
-                player.sendMessage("${ChatColor.RED}Musisz poczekać, zanim będziesz mógł stworzyć nowy przedmiot!")
+                player.sendMessage("${ChatColor.RED}Dopiero za ${ChatColor.GOLD}$seconds" +
+                        "${ChatColor.RED} sekund będziesz mógł stworzyć przedmiot!")
                 event.isCancelled = true
 
                 return

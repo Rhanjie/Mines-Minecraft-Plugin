@@ -16,14 +16,14 @@ import java.util.*
 
 //KingdomMemberJoinEvent
 class PlayerLeaveKingdomListener: Listener {
-    @EventHandler(priority = EventPriority.NORMAL)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public fun onPlayerLeaveKingdom(event: KingdomMemberLeaveEvent) {
-        Bukkit.getLogger().info("------------ GRACZ OPUSCIL KROLESTWO!! ------------")
+        val kingdom = UsefulMethods.getKingdomFromName(event.kingdomName)
+        kingdom ?: return
 
-        Bukkit.getLogger().info("${event.kp.kingdomUuid}")
-        Bukkit.getLogger().info(event.kp.kingdomName)
+        Bukkit.getLogger().info(kingdom.kingdomName + " vs " + event.kingdomName)
 
-        val regionName = "${event.kp.kingdomUuid}_mine_region"
+        val regionName = "${kingdom.kingdomUuid}_mine_region"
         val data = UsefulMethods.getRegionDataByName(regionName)
         if (data == null || !data.next()) {
             return
@@ -49,5 +49,8 @@ class PlayerLeaveKingdomListener: Listener {
         mineRegion.members = playerDomain
 
         regionsManager.save()
+
+        val king = Bukkit.getPlayer(kingdom.king)
+        king?.sendMessage("${ChatColor.GREEN}Wydalony członek został pomyślnie usunięty z regionu!")
     }
 }

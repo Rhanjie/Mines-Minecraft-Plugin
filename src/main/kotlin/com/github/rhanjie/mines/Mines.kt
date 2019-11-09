@@ -61,7 +61,7 @@ class Mines : JavaPlugin() {
 
         val createMineRegionsListTable =
             "CREATE TABLE IF NOT EXISTS mine_regions(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "region_name varchar(40) not null, kingdom_id varchar(40) not null, world_uuid varchar(255) NOT NULL, " +
+            "region_name varchar(255) not null, kingdom_id varchar(40) not null, world_uuid varchar(255) NOT NULL, " +
             "center_point_x int NOT NULL, center_point_y int NOT NULL, center_point_z int NOT NULL, " +
             "width int NOT NULL, height int NOT NULL," +
             "created_at DATETIME NOT NULL, last_tax_date DATETIME NOT NULL, " +

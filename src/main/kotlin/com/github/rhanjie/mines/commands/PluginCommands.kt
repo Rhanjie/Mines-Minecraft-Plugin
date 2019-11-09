@@ -7,10 +7,12 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldedit.regions.selector.CuboidRegionSelector
 import com.sk89q.worldedit.world.World
+import com.sk89q.worldguard.LocalPlayer
 import com.sk89q.worldguard.WorldGuard
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
 import com.songoda.kingdoms.manager.game.GameManagement
+import com.songoda.kingdoms.manager.game.LandManager
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Material
@@ -143,12 +145,12 @@ class PluginCommands : CommandExecutor {
         val kingdom = kingdomPlayer.kingdom
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
-            player.sendMessage("${ChatColor.RED} Musisz być zarządcą królestwa, aby otworzyć menu zarządzania kopalnią!")
+            player.sendMessage("${ChatColor.RED}Musisz być zarządcą królestwa, aby otworzyć menu zarządzania kopalnią!")
 
             return false
         }
 
-        val inventory = Bukkit.createInventory(null, 9,
+        val inventory = Bukkit.createInventory(player, 9,
             "Menu zarządzania kopalnią królestwa ${ChatColor.GOLD}${kingdom.kingdomName}")
 
         val testItem = ItemStack(Material.BOOK)
@@ -158,6 +160,8 @@ class PluginCommands : CommandExecutor {
         }
 
         inventory.addItem(testItem)
+
+        player.sendMessage("test")
 
         return true
     }
@@ -172,13 +176,13 @@ class PluginCommands : CommandExecutor {
         val kingdom = kingdomPlayer.kingdom
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
-            player.sendMessage("${ChatColor.RED} Nie możesz założyć kopalni nie będąc zarządcą królestwa!")
+            player.sendMessage("${ChatColor.RED}Nie możesz założyć kopalni nie będąc zarządcą królestwa!")
 
             return false
         }
 
         if (kingdom.home_loc == null) {
-            player.sendMessage("${ChatColor.RED} Królestwo nie ma ustalonej pozycji domowej!")
+            player.sendMessage("${ChatColor.RED}Królestwo nie ma ustalonej pozycji domowej!")
             player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/k sethome ${ChatColor.RED}i spróbuj ponownie")
 
             return false
@@ -198,8 +202,6 @@ class PluginCommands : CommandExecutor {
 
             return false
         }
-
-        val worldEditInstance = WorldEdit.getInstance()
 
         val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
         val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
@@ -237,7 +239,7 @@ class PluginCommands : CommandExecutor {
         }
 
         //TODO: Check if not colliding with kingdom area
-        kingdom.extraLandClaims
+        //kingdom.extraLandClaims
 
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
         regionsManager.addRegion(region)
@@ -252,7 +254,7 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Add city members (not tested yet)
+        //TODO: Add city members using uuid
         val playerDomain = region.members
         for (memberUuid in kingdom.membersList) {
             playerDomain.addPlayer(memberUuid)
@@ -260,7 +262,6 @@ class PluginCommands : CommandExecutor {
 
         region.members = playerDomain
         regionsManager.save()
-
 
         location.y += 1
         location.block.type = BEACON
@@ -287,7 +288,7 @@ class PluginCommands : CommandExecutor {
         player.isOp = true
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
-            player.sendMessage("${ChatColor.RED} Nie możesz usunąć kopalni nie będąc zarządcą królestwa!")
+            player.sendMessage("${ChatColor.RED}Nie możesz usunąć kopalni nie będąc zarządcą królestwa!")
 
             return false
         }
@@ -321,20 +322,18 @@ class PluginCommands : CommandExecutor {
 
         val kingdomUuid = data.getString("kingdom_id")
         if (kingdomUuid != kingdom.kingdomUuid.toString()) {
-            player.sendMessage("${ChatColor.RED} Podana kopalnia należy do innego królestwa!")
+            player.sendMessage("${ChatColor.RED}Podana kopalnia należy do innego królestwa!")
 
             return false
         }
 
-        location.block.type = Material.AIR
-        location.y -= 1
         location.block.type = Material.AIR
 
         //TODO: Remove from database (not tested yet)
         UsefulMethods.removeMineFromDatabase(regionName)
         regionsManager.removeRegion(regionName)
 
-        player.sendMessage("${ChatColor.GREEN} Usunieto kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
+        player.sendMessage("${ChatColor.GREEN}Usunieto kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
         return true
     }
 
@@ -352,7 +351,7 @@ class PluginCommands : CommandExecutor {
         }
 
         if (kingdom.home_loc == null) {
-            player.sendMessage("${ChatColor.RED} Królestwo nie ma ustalonej pozycji domowej!")
+            player.sendMessage("${ChatColor.RED}Królestwo nie ma ustalonej pozycji domowej!")
             player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/k sethome ${ChatColor.RED}i spróbuj ponownie")
 
             return false
@@ -366,6 +365,9 @@ class PluginCommands : CommandExecutor {
         }
 
         //TODO: Check if position is in the kingdom region
+        val landManager = GameManagement.getLandManager()
+        //landManager.getConnectingLand()
+
         kingdom.land
         //kingdom.land
 
@@ -421,7 +423,7 @@ class PluginCommands : CommandExecutor {
         val kingdom = kingdomPlayer.kingdom
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
-            player.sendMessage("${ChatColor.RED} Nie możesz używać tej komendy nie będąc zarządcą królestwa!")
+            player.sendMessage("${ChatColor.RED}Nie możesz używać tej komendy nie będąc zarządcą królestwa!")
 
             return false
         }
@@ -430,14 +432,14 @@ class PluginCommands : CommandExecutor {
         val data = UsefulMethods.getCraftingFromLocation(location)
 
         if (data == null || !data.next()) {
-            player.sendMessage("${ChatColor.RED} Podany stół rzemieślniczy nie należy do żadnego królestwa!")
+            player.sendMessage("${ChatColor.RED}Podany stół rzemieślniczy nie należy do żadnego królestwa!")
 
             return false
         }
 
         val kingdomUuid = UUID.fromString(data.getString("kingdom_id"))
         if (kingdom.kingdomUuid != kingdomUuid) {
-            player.sendMessage("${ChatColor.RED} Podany stół rzemieślniczy należy do innego królestwa!")
+            player.sendMessage("${ChatColor.RED}Podany stół rzemieślniczy należy do innego królestwa!")
 
             return false
         }
@@ -467,7 +469,10 @@ class PluginCommands : CommandExecutor {
         }
 
         for (location in unusedBlocks) {
-            location.block.type = Material.AIR
+            val block = location.block
+            if (block.type == Material.BEACON || block.type == Material.CRAFTING_TABLE) {
+                location.block.type = Material.AIR
+            }
         }
 
         sender.sendMessage("${ChatColor.GREEN}Wyczyszczono nieużywane bloki")

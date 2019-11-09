@@ -6,6 +6,7 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldguard.WorldGuard
 import com.sk89q.worldguard.protection.managers.RegionManager
+import com.songoda.kingdoms.constants.kingdom.OfflineKingdom
 import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
@@ -223,6 +224,18 @@ class UsefulMethods {
 
             return query.resultSet
         }*/
+
+        fun getKingdomFromName(name: String): OfflineKingdom? {
+            val kingdoms = GameManagement.getKingdomManager().kingdomList
+
+            for ((uuid, kingdom) in kingdoms) {
+                if (kingdom.kingdomName == name) {
+                    return kingdom
+                }
+            }
+
+            return null
+        }
 
         fun collectTaxes() {
             Bukkit.getLogger().info("[Mines] Nastał moment pobrania podatków")

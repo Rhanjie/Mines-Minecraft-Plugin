@@ -26,7 +26,7 @@ class ClickBlockListener: Listener {
         val kingdom = kingdomPlayer.kingdom
 
         if (kingdom == null) {
-            player.sendMessage("${ChatColor.RED}Nie mozesz korzystac ze stolu rzemieslniczego innego krolestwa!")
+            player.sendMessage("${ChatColor.RED}Nie mozesz korzystac ze stolu rzemieslniczego!")
             player.isOp = true
             event.isCancelled = true
 
