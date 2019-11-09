@@ -11,6 +11,7 @@ import com.sk89q.worldguard.LocalPlayer
 import com.sk89q.worldguard.WorldGuard
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
 import com.sk89q.worldguard.protection.regions.ProtectedRegion
+import com.songoda.kingdoms.constants.land.SimpleChunkLocation
 import com.songoda.kingdoms.manager.game.GameManagement
 import com.songoda.kingdoms.manager.game.LandManager
 import org.bukkit.Bukkit
@@ -47,7 +48,7 @@ class PluginCommands : CommandExecutor {
             "h", "help"         -> return this.helpCommand(player)
             "i", "info"         -> return this.infoCommand(player)
             "s", "structures"   -> return this.structuresListCommand(player)
-            "c", "create"       -> return this.createSubCommand(player, args)
+            "c", "add"          -> return this.createSubCommand(player, args)
             "r", "remove"       -> return this.removeSubCommand(player, args)
 
             else -> sender.sendMessage("${ChatColor.RED}Nieznana komenda!")
@@ -109,7 +110,7 @@ class PluginCommands : CommandExecutor {
             append("${ChatColor.GREEN}/km help\n")
             append("${ChatColor.GREEN}/km info\n")
             append("${ChatColor.RED}/km structures\n")
-            append("${ChatColor.GREEN}/km create <obiekt>\n")
+            append("${ChatColor.GREEN}/km add <obiekt>\n")
             append("${ChatColor.GREEN}/km remove <obiekt>\n")
             append("${ChatColor.RED}/km reset\n")
 
@@ -124,8 +125,7 @@ class PluginCommands : CommandExecutor {
         //DO NOT MODIFY THIS METHOD
 
         val help = StringBuilder().apply {
-            append("${ChatColor.GREEN}-------- Mines 1.1-SNAPSHOT --------\n")
-            append("${ChatColor.GOLD}Tested minecraft version: ${ChatColor.WHITE}1.13.2\n\n")
+            append("${ChatColor.GREEN}-------- Mines 1.1-SNAPSHOT (for minecraft ${ChatColor.GOLD}1.13.2)${ChatColor.WHITE} --------\n")
             append("${ChatColor.GOLD}Author: ${ChatColor.WHITE}Marcin 'RhAnjiE' Dyla\n")
             append("${ChatColor.GOLD}Github: ${ChatColor.WHITE}https://github.com/Rhanjie\n")
             append("${ChatColor.GOLD}Linkedin: ${ChatColor.WHITE}https://linkedin.com/in/rhanjie/\n")
@@ -239,7 +239,16 @@ class PluginCommands : CommandExecutor {
         }
 
         //TODO: Check if not colliding with kingdom area
-        //kingdom.extraLandClaims
+        val landManager = GameManagement.getLandManager()
+
+        val chunk = SimpleChunkLocation(player.location.chunk)
+        val land = landManager.getOrLoadLand(chunk)
+
+        if (land.owner != null) {
+            player.sendMessage("${ChatColor.RED}Podane terytorium jest zajęte! Znajdź inne miejsce")
+
+            return false
+        }
 
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
         regionsManager.addRegion(region)
@@ -254,7 +263,6 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Add city members using uuid
         val playerDomain = region.members
         for (memberUuid in kingdom.membersList) {
             playerDomain.addPlayer(memberUuid)
@@ -328,8 +336,6 @@ class PluginCommands : CommandExecutor {
         }
 
         location.block.type = Material.AIR
-
-        //TODO: Remove from database (not tested yet)
         UsefulMethods.removeMineFromDatabase(regionName)
         regionsManager.removeRegion(regionName)
 
@@ -364,12 +370,17 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Check if position is in the kingdom region
-        val landManager = GameManagement.getLandManager()
-        //landManager.getConnectingLand()
+        val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
+        location.y += 1
 
-        kingdom.land
-        //kingdom.land
+        val landManager = GameManagement.getLandManager()
+        val chunk = SimpleChunkLocation(location.chunk)
+        val land = landManager.getOrLoadLand(chunk)
+        if (land.ownerUUID != kingdom.kingdomUuid) {
+            player.sendMessage("${ChatColor.RED}Stoły rzemieślnicze możesz kłaść tylko na swoim terytorium!")
+
+            return false
+        }
 
         val checkedMaterialsList = arrayListOf<String>()
 
@@ -402,9 +413,6 @@ class PluginCommands : CommandExecutor {
 
             return false
         }
-
-        val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
-        location.y += 1
 
         UsefulMethods.addNewCraftingWithMaterials(kingdom.kingdomUuid.toString(), location, checkedMaterialsList)
 
