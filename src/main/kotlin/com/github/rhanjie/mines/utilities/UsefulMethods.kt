@@ -267,7 +267,7 @@ class UsefulMethods {
 
         private fun collectTaxesForMines() {
             val query = databaseManager.selectQuery()
-            query.setQuery("SELECT id, last_tax_date, kingdom_id FROM mine_regions;")
+            query.setQuery("SELECT * FROM mine_regions;")
             query.execute()
 
             val resultSet = query.resultSet
@@ -283,12 +283,12 @@ class UsefulMethods {
             transaction.start()
 
             while (resultSet.next()) {
-                val regionId = resultSet.getInt(1)
-                val time = resultSet.getTimestamp(2).toLocalDateTime().plusHours(extraHours)
+                val regionId = resultSet.getInt("id")
+                val time = resultSet.getTimestamp("last_tax_date").toLocalDateTime().plusHours(extraHours)
 
                 if (currentTime.isAfter(time)) {
                     val kingdomsManager = GameManagement.getKingdomManager()
-                    val kingdomUuid = resultSet.getString(3)
+                    val kingdomUuid = resultSet.getString("kingdom_id")
 
                     if (!kingdomsManager.kingdomList.containsKey(UUID.fromString(kingdomUuid))) {
                         Bukkit.getLogger().severe("[Mines] Nie znaleziono podanego krolestwa!")
@@ -340,7 +340,7 @@ class UsefulMethods {
 
         private fun collectTaxesForCraftingTables() {
             val query = databaseManager.selectQuery()
-            query.setQuery("SELECT id, last_tax_date, kingdom_id FROM kingdom_craftings ORDER BY created_at DESC;")
+            query.setQuery("SELECT * FROM kingdom_craftings ORDER BY created_at;")
             query.execute()
 
             val resultSet = query.resultSet
@@ -356,12 +356,12 @@ class UsefulMethods {
             transaction.start()
 
             while (resultSet.next()) {
-                val craftingTableId = resultSet.getInt(1)
-                val time = resultSet.getTimestamp(2).toLocalDateTime().plusHours(extraHours)
+                val craftingTableId = resultSet.getInt("id")
+                val time = resultSet.getTimestamp("last_tax_date").toLocalDateTime().plusHours(extraHours)
 
                 if (currentTime.isAfter(time)) {
                     val kingdomsManager = GameManagement.getKingdomManager()
-                    val kingdomUuid = resultSet.getString(3)
+                    val kingdomUuid = resultSet.getString("kingdom_id")
 
                     if (!kingdomsManager.kingdomList.containsKey(UUID.fromString(kingdomUuid))) {
                         Bukkit.getLogger().severe("[Mines] Nie znaleziono podanego krolestwa!")

@@ -1,7 +1,9 @@
 package com.github.rhanjie.mines.listeners
 
 import com.github.rhanjie.mines.utilities.UsefulMethods
+import com.songoda.kingdoms.constants.land.SimpleChunkLocation
 import com.songoda.kingdoms.events.LandUnclaimEvent
+import com.songoda.kingdoms.manager.game.GameManagement
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.Location
@@ -10,7 +12,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 
 class LandUnclaimListener: Listener {
-    @EventHandler(priority = EventPriority.NORMAL)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public fun onLandUnclaim(event: LandUnclaimEvent) {
         val kingdom = event.unclaimingKingdom
         val kingdomUuid = kingdom.kingdomUuid.toString()
@@ -38,6 +40,7 @@ class LandUnclaimListener: Listener {
                 val player = Bukkit.getPlayer(kingdom.king)
                 player?.sendMessage("${ChatColor.RED}Nie możesz porzucić terytorium, na którym masz zarejestrowane strefy rzemieślnicze!")
 
+                GameManagement.getLandManager().claimLand(location, kingdom)
                 event.isCancelled = true
                 return
             }

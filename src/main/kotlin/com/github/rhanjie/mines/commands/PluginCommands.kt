@@ -240,7 +240,7 @@ class PluginCommands : CommandExecutor {
         val chunks = UsefulMethods.getAllChunksInArea(firstPointLocation, secondPointLocation)
 
         for (chunk in chunks) {
-            val simpleChunk = SimpleChunkLocation(player.location.chunk)
+            val simpleChunk = SimpleChunkLocation(chunk)
             val land = landManager.getOrLoadLand(simpleChunk)
 
             if (land.ownerUUID != null) {
@@ -385,6 +385,13 @@ class PluginCommands : CommandExecutor {
         val land = landManager.getOrLoadLand(chunk)
         if (land.ownerUUID != kingdom.kingdomUuid) {
             player.sendMessage("${ChatColor.RED}Stoły rzemieślnicze możesz kłaść tylko na swoim terytorium!")
+
+            return false
+        }
+
+        val data = UsefulMethods.getCraftingFromLocation(location)
+        if (data != null && data.next()) {
+            player.sendMessage("${ChatColor.RED}Podane miejsce jest zajęte przez inny stół rzemieślniczy!")
 
             return false
         }
