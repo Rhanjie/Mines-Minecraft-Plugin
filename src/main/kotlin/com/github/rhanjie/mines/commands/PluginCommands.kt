@@ -125,7 +125,7 @@ class PluginCommands : CommandExecutor {
         //DO NOT MODIFY THIS METHOD
 
         val help = StringBuilder().apply {
-            append("${ChatColor.GREEN}-------- Mines 1.1-SNAPSHOT (for minecraft ${ChatColor.GOLD}1.13.2)${ChatColor.WHITE} --------\n")
+            append("${ChatColor.GREEN}-------- Mines 1.1-SNAPSHOT (for minecraft ${ChatColor.GOLD}1.13.2${ChatColor.WHITE}) --------\n")
             append("${ChatColor.GOLD}Author: ${ChatColor.WHITE}Marcin 'RhAnjiE' Dyla\n")
             append("${ChatColor.GOLD}Github: ${ChatColor.WHITE}https://github.com/Rhanjie\n")
             append("${ChatColor.GOLD}Linkedin: ${ChatColor.WHITE}https://linkedin.com/in/rhanjie/\n")
@@ -160,7 +160,7 @@ class PluginCommands : CommandExecutor {
         }
 
         inventory.addItem(testItem)
-
+        player.openInventory(inventory)
         player.sendMessage("test")
 
         return true
@@ -214,9 +214,9 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
+        var biome: Biome? = null
         if (args.size > 1) {
             val biomeType = args[1]
-            val biome: Biome
 
             try { biome = Biome.valueOf(biomeType.toUpperCase()) }
             catch (exception: IllegalArgumentException) {
@@ -224,11 +224,6 @@ class PluginCommands : CommandExecutor {
 
                 return false
             }
-
-            val cuboidSelection = CuboidRegionSelector(worldEditWorld, firstPoint, secondPoint)
-            //TODO: How to change the biome?!
-
-            world.setBiome(location.blockX, location.blockZ, biome)
         }
 
         val maxDistance = Mines.access.config.getInt("Mine.MaxDistance")
@@ -244,7 +239,7 @@ class PluginCommands : CommandExecutor {
         val chunk = SimpleChunkLocation(player.location.chunk)
         val land = landManager.getOrLoadLand(chunk)
 
-        if (land.owner != null) {
+        if (land.ownerUUID != null) {
             player.sendMessage("${ChatColor.RED}Podane terytorium jest zajęte! Znajdź inne miejsce")
 
             return false
@@ -270,6 +265,13 @@ class PluginCommands : CommandExecutor {
 
         region.members = playerDomain
         regionsManager.save()
+
+        if (biome != null) {
+            val cuboidSelection = CuboidRegionSelector(worldEditWorld, firstPoint, secondPoint)
+            //TODO: How to change the biome in world edit region?!
+
+            world.setBiome(location.chunk.x, location.chunk.z, biome)
+        }
 
         location.y += 1
         location.block.type = BEACON
