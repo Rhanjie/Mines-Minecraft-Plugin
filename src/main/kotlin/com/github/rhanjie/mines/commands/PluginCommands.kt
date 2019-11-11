@@ -16,6 +16,7 @@ import com.songoda.kingdoms.manager.game.GameManagement
 import com.songoda.kingdoms.manager.game.LandManager
 import org.bukkit.Bukkit
 import org.bukkit.ChatColor
+import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.Material.BEACON
 import org.bukkit.block.Biome
@@ -233,16 +234,20 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Check if not colliding with kingdom area
         val landManager = GameManagement.getLandManager()
+        val firstPointLocation = Location(world, firstPoint.x.toDouble(), firstPoint.y.toDouble(), firstPoint.z.toDouble())
+        val secondPointLocation = Location(world, secondPoint.x.toDouble(), secondPoint.y.toDouble(), secondPoint.z.toDouble())
+        val chunks = UsefulMethods.getAllChunksInArea(firstPointLocation, secondPointLocation)
 
-        val chunk = SimpleChunkLocation(player.location.chunk)
-        val land = landManager.getOrLoadLand(chunk)
+        for (chunk in chunks) {
+            val simpleChunk = SimpleChunkLocation(player.location.chunk)
+            val land = landManager.getOrLoadLand(simpleChunk)
 
-        if (land.ownerUUID != null) {
-            player.sendMessage("${ChatColor.RED}Podane terytorium jest zajęte! Znajdź inne miejsce")
+            if (land.ownerUUID != null) {
+                player.sendMessage("${ChatColor.RED}Podane terytorium jest zajęte! Znajdź inne miejsce")
 
-            return false
+                return false
+            }
         }
 
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)

@@ -8,10 +8,7 @@ import com.sk89q.worldguard.WorldGuard
 import com.sk89q.worldguard.protection.managers.RegionManager
 import com.songoda.kingdoms.constants.kingdom.OfflineKingdom
 import com.songoda.kingdoms.manager.game.GameManagement
-import org.bukkit.Bukkit
-import org.bukkit.ChatColor
-import org.bukkit.Location
-import org.bukkit.Material
+import org.bukkit.*
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.sql.ResultSet
@@ -235,6 +232,29 @@ class UsefulMethods {
             }
 
             return null
+        }
+
+        fun getAllChunksInArea(firstPoint: Location, secondPoint: Location): List<Chunk> {
+            if (firstPoint.world != secondPoint.world) {
+                Bukkit.getLogger().warning("[MINES] Lokalizacje nie mają tego samego świata!")
+
+                return listOf()
+            }
+
+            val firstChunk = firstPoint.chunk
+            val secondChunk = secondPoint.chunk
+
+            val world = firstPoint.world
+            world ?: listOf<Chunk>()
+
+            val chunks = mutableListOf<Chunk>()
+            for (z in firstChunk.z..secondChunk.z) {
+                for (x in firstChunk.x..secondChunk.x) {
+                    world?.getChunkAt(x, z)?.let { chunks.add(it) }
+                }
+            }
+
+            return chunks
         }
 
         fun collectTaxes() {
