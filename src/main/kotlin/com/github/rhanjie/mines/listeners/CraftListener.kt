@@ -76,12 +76,11 @@ class CraftListener: Listener {
         }
 
         //TODO: Implement cache system to reduce mysql queries
-
-        val craftingId = result.getInt("kingdom_craftings.id")
-        val materials = UsefulMethods.getMaterialsFromCraftingId(craftingId)
+        val recipeSet = result.getString("recipe_set")
         val itemType = (event.currentItem as ItemStack).type.toString()
 
         var isMaterialsExist = false
+        val materials = Mines.access.config.getStringList("Recipes.$recipeSet")
         for (material in materials) {
             if (material == itemType) {
                 isMaterialsExist = true

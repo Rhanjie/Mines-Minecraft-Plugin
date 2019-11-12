@@ -44,8 +44,6 @@ class KingdomDeleteListener: Listener {
             UsefulMethods.removeCraftingInDatabase(craftingId)
         }
 
-        transaction.commit()
-
         val regionName = "${kingdom.kingdomUuid}_mine_region"
         data = UsefulMethods.getRegionDataByName(regionName)
 
@@ -64,6 +62,8 @@ class KingdomDeleteListener: Listener {
         val regionsManager = container.get(world) ?: return
         regionsManager.removeRegion(regionName)
         UsefulMethods.removeMineFromDatabase(regionName)
+
+        transaction.commit()
 
         //Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "km reset")
         Bukkit.getPlayer(kingdom.king)?.sendMessage("${ChatColor.GREEN}Pomyślnie usunięto wszystkie stoły rzemieślnicze i regiony!")

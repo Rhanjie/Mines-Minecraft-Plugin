@@ -110,10 +110,9 @@ class PluginCommands : CommandExecutor {
             append("--- [LISTA KOMEND] ---\n")
             append("${ChatColor.GREEN}/km help\n")
             append("${ChatColor.GREEN}/km info\n")
-            append("${ChatColor.RED}/km structures\n")
             append("${ChatColor.GREEN}/km add <obiekt>\n")
             append("${ChatColor.GREEN}/km remove <obiekt>\n")
-            append("${ChatColor.RED}/km reset\n")
+            append("${ChatColor.GREEN}/km reset\n")
 
         }
 
@@ -126,7 +125,7 @@ class PluginCommands : CommandExecutor {
         //DO NOT MODIFY THIS METHOD
 
         val help = StringBuilder().apply {
-            append("${ChatColor.GREEN}-------- Mines 1.1-SNAPSHOT (for minecraft ${ChatColor.GOLD}1.13.2${ChatColor.WHITE}) --------\n")
+            append("${ChatColor.GREEN}-------- Mines 1.2-SNAPSHOT (for minecraft ${ChatColor.GOLD}1.13.2${ChatColor.WHITE}) --------\n")
             append("${ChatColor.GOLD}Author: ${ChatColor.WHITE}Marcin 'RhAnjiE' Dyla\n")
             append("${ChatColor.GOLD}Github: ${ChatColor.WHITE}https://github.com/Rhanjie\n")
             append("${ChatColor.GOLD}Linkedin: ${ChatColor.WHITE}https://linkedin.com/in/rhanjie/\n")
@@ -151,8 +150,7 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        val inventory = Bukkit.createInventory(player, 9,
-            "Menu zarządzania kopalnią królestwa ${ChatColor.GOLD}${kingdom.kingdomName}")
+        val inventory = Bukkit.createInventory(player, 9, "Menu zarządzania")
 
         val testItem = ItemStack(Material.BOOK)
 
@@ -204,9 +202,12 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
+        val width = Mines.access.config.getInt("Mine.Width") / 2
+        val height = Mines.access.config.getInt("Mine.Height") / 2
+
         val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
-        val firstPoint = BlockVector3.at(location.blockX - 50, 0, location.blockZ - 50)
-        val secondPoint = BlockVector3.at(location.blockX + 50, world.maxHeight, location.blockZ + 50)
+        val firstPoint = BlockVector3.at(location.blockX - width, 0, location.blockZ - height)
+        val secondPoint = BlockVector3.at(location.blockX + width, world.maxHeight, location.blockZ + height)
 
         val mineCreateCost = Mines.access.config.getInt("Mine.CreateCost")
         if (kingdom.resourcepoints < mineCreateCost) {
@@ -370,7 +371,7 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        val craftingTableCreateCost = Mines.access.config.getInt("Mine.CreateCraftingTableCost")
+        val craftingTableCreateCost = Mines.access.config.getInt("Crafting.CreateCost")
         if (kingdom.resourcepoints < craftingTableCreateCost) {
             player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie stołu rzemieślniczego!")
 
@@ -396,39 +397,35 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        val checkedMaterialsList = arrayListOf<String>()
-
         val otherArgs = args.drop(1)
-        for (recipeName in otherArgs) {
-            val materialsList = Mines.access.config.getStringList("Recipes.$recipeName")
-            if (materialsList.isEmpty()) {
-                player.sendMessage("${ChatColor.RED}Nie znaleziono zestawu o nazwie ${ChatColor.WHITE}'$recipeName'")
-
-                continue
-            }
-
-            for (materialType in materialsList) {
-                try {
-                    Material.valueOf(materialType.toUpperCase())
-                }
-
-                catch (exception: IllegalArgumentException) {
-                    Bukkit.getLogger().warning("Nie znaleziono materialu o nazwie ${ChatColor.WHITE}$materialType")
-
-                    continue
-                }
-
-                checkedMaterialsList.add(materialType)
-            }
-        }
-
-        if (checkedMaterialsList.isEmpty()) {
-            player.sendMessage("${ChatColor.RED}Musisz ustawić przynajmniej jeden zestaw przepisów, aby utworzyć stół rzemieślniczy!")
+        if (otherArgs.size != 1) {
+            player.sendMessage("${ChatColor.RED}Stół rzemieślniczy musi mieć jeden zestaw recept!")
 
             return false
         }
 
-        UsefulMethods.addNewCraftingWithMaterials(kingdom.kingdomUuid.toString(), location, checkedMaterialsList)
+        val recipeSet = otherArgs[0]
+
+        val materialsList = Mines.access.config.getStringList("Recipes.$recipeSet")
+        if (materialsList.isEmpty()) {
+            player.sendMessage("${ChatColor.RED}Nie znaleziono zestawu o nazwie ${ChatColor.WHITE}'$recipeSet'")
+
+            return false
+        }
+
+        for (materialType in materialsList) {
+            try {
+                Material.valueOf(materialType.toUpperCase())
+            }
+
+            catch (exception: IllegalArgumentException) {
+                Bukkit.getLogger().warning("Nie znaleziono materialu o nazwie ${ChatColor.WHITE}$materialType")
+
+                continue
+            }
+        }
+
+        UsefulMethods.addNewCrafting(kingdom.kingdomUuid.toString(), location, recipeSet)
 
         location.block.type = Material.CRAFTING_TABLE
         kingdom.resourcepoints -= craftingTableCreateCost
