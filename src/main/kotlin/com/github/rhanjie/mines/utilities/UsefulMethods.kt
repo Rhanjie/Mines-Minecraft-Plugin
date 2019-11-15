@@ -67,7 +67,7 @@ class UsefulMethods {
             val preparedStatement = databaseManager.updateQuery().setQuery(
                 "INSERT INTO kingdom_craftings (kingdom_id, recipe_set, " +
                 "position_x, position_y, position_z, created_at, last_tax_date) " +
-                "VALUES (?, ?, ?, ?, now(), now()) " +
+                "VALUES (?, ?, ?, ?, ?, now(), now()) " +
                 "ON DUPLICATE KEY UPDATE kingdom_id = kingdom_id;")
 
             preparedStatement ?: return

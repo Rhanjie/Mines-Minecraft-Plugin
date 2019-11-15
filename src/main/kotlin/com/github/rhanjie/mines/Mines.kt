@@ -71,7 +71,7 @@ class Mines : JavaPlugin() {
 
         val createMineCraftingsListTable =
             "CREATE TABLE IF NOT EXISTS kingdom_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "kingdom_id varchar(100) not null, recipe_set varchar(50)" +
+            "kingdom_id varchar(100) not null, recipe_set varchar(60), " +
             "position_x int NOT NULL, position_y int NOT NULL, position_z int NOT NULL, " +
             "created_at DATETIME NOT NULL, last_tax_date DATETIME NOT NULL) " +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"

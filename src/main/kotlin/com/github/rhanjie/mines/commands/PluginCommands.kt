@@ -2,11 +2,21 @@ package com.github.rhanjie.mines.commands
 
 import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.UsefulMethods
+import com.sk89q.worldedit.EditSession
 import com.sk89q.worldedit.WorldEdit
 import com.sk89q.worldedit.bukkit.BukkitAdapter
+import com.sk89q.worldedit.extent.clipboard.BlockArrayClipboard
+import com.sk89q.worldedit.function.biome.BiomeReplace
+import com.sk89q.worldedit.function.operation.Operations
+import com.sk89q.worldedit.function.visitor.FlatRegionVisitor
+import com.sk89q.worldedit.math.BlockVector2
 import com.sk89q.worldedit.math.BlockVector3
+import com.sk89q.worldedit.regions.CuboidRegion
+import com.sk89q.worldedit.regions.Region
+import com.sk89q.worldedit.regions.Regions
 import com.sk89q.worldedit.regions.selector.CuboidRegionSelector
 import com.sk89q.worldedit.world.World
+import com.sk89q.worldedit.world.biome.BiomeType
 import com.sk89q.worldguard.LocalPlayer
 import com.sk89q.worldguard.WorldGuard
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion
@@ -228,9 +238,21 @@ class PluginCommands : CommandExecutor {
             }
         }
 
+        val minDistance = Mines.access.config.getInt("Mine.MinDistance")
         val maxDistance = Mines.access.config.getInt("Mine.MaxDistance")
+
+        if (location.distance(kingdom.home_loc) < minDistance) {
+            player.sendMessage("${ChatColor.RED}Za mały dystans pomiędzy królestwem a kopalnią!")
+            player.sendMessage("${ChatColor.RED}Dozwolona odległość od lokalizacji domowej to " +
+                    "od ${ChatColor.GOLD}$minDistance ${ChatColor.RED}do ${ChatColor.GOLD}$maxDistance")
+
+            return false
+        }
+
         if (location.distance(kingdom.home_loc) > maxDistance) {
             player.sendMessage("${ChatColor.RED}Za duży dystans pomiędzy królestwem a kopalnią!")
+            player.sendMessage("${ChatColor.RED}Dozwolona odległość od lokalizacji domowej to " +
+                    "od ${ChatColor.GOLD}$minDistance ${ChatColor.RED}do ${ChatColor.GOLD}$maxDistance")
 
             return false
         }
@@ -273,10 +295,62 @@ class PluginCommands : CommandExecutor {
         regionsManager.save()
 
         if (biome != null) {
-            val cuboidSelection = CuboidRegionSelector(worldEditWorld, firstPoint, secondPoint)
-            //TODO: How to change the biome in world edit region?!
+            //TODO: Not finished yet
+            val cuboidSelection = CuboidRegion(worldEditWorld, firstPoint, secondPoint)
+            val blockArrayClipboard = BlockArrayClipboard(cuboidSelection)
+            player.sendMessage("minecraft:${biome.name.toLowerCase()}")
+            val biomeType = BiomeType("minecraft:${biome.name.toLowerCase()}")
+            val replace = BiomeReplace(blockArrayClipboard, biomeType)
 
-            world.setBiome(location.chunk.x, location.chunk.z, biome)
+            player.sendMessage("1234 chunk ${player.location.chunk}  ------- ${world.getBiome(player.location.chunk.x, player.location.chunk.z).name}")
+
+            for (chunk in cuboidSelection.chunks) {
+                player.sendMessage("chunk $chunk  ------- ${world.getBiome(chunk.x, chunk.z).name}")
+                player.sendMessage("chunk world edit $chunk  ------- ${worldEditWorld.getBiome(chunk)}")
+
+                world.unloadChunk(chunk.x, chunk.z)
+                world.setBiome(chunk.x, chunk.z, biome)
+                worldEditWorld.setBiome(chunk, biomeType)
+
+                world.unloadChunk(chunk.x, chunk.z)
+                worldEditWorld.commit()
+
+                player.sendMessage("chunk $chunk  ------- ${world.getBiome(chunk.x, chunk.z)}")
+                player.sendMessage("chunk world edit $chunk  ------- ${worldEditWorld.getBiome(chunk)}")
+            }
+
+            val visitor = FlatRegionVisitor(Regions.asFlatRegion(cuboidSelection), replace)
+            Operations.completeLegacy(visitor)
+
+            val position = BlockVector2.at(player.location.blockX, player.location.blockZ)
+            replace.apply(position)
+
+            player.sendMessage("${ChatColor.GREEN}W regionie kopalni został zmieniony biom! Zaloguj się ponownie, aby zobaczyć efekt!")
+
+            /*
+            World world = player.getWorld();
+            Region region;
+            Mask mask = editSession.getMask();
+            Mask2D mask2d = mask != null ? mask.toMask2D() : null;
+
+            if (atPosition) {
+                final BlockVector3 pos = player.getLocation().toVector().toBlockPoint();
+                region = new CuboidRegion(pos, pos);
+            } else {
+                region = session.getSelection(world);
+            }
+
+            FlatRegionFunction replace = new BiomeReplace(editSession, target);
+            if (mask2d != null) {
+                replace = new FlatRegionMaskingFilter(mask2d, replace);
+            }
+            FlatRegionVisitor visitor = new FlatRegionVisitor(Regions.asFlatRegion(region), replace);
+            Operations.completeLegacy(visitor);
+
+            player.print("Biomes were changed in " + visitor.getAffected() + " columns. You may have to rejoin your game (or close and reopen your world) to see a change.");
+             */
+
+            //world.setBiome(location.chunk.x, location.chunk.z, biome)
         }
 
         location.y += 1
