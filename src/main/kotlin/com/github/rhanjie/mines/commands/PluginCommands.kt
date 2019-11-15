@@ -295,62 +295,20 @@ class PluginCommands : CommandExecutor {
         regionsManager.save()
 
         if (biome != null) {
-            //TODO: Not finished yet
-            val cuboidSelection = CuboidRegion(worldEditWorld, firstPoint, secondPoint)
+            //TODO: Doesn't work
+            /*val cuboidSelection = CuboidRegion(worldEditWorld, firstPoint, secondPoint)
             val blockArrayClipboard = BlockArrayClipboard(cuboidSelection)
-            player.sendMessage("minecraft:${biome.name.toLowerCase()}")
             val biomeType = BiomeType("minecraft:${biome.name.toLowerCase()}")
             val replace = BiomeReplace(blockArrayClipboard, biomeType)
-
-            player.sendMessage("1234 chunk ${player.location.chunk}  ------- ${world.getBiome(player.location.chunk.x, player.location.chunk.z).name}")
-
-            for (chunk in cuboidSelection.chunks) {
-                player.sendMessage("chunk $chunk  ------- ${world.getBiome(chunk.x, chunk.z).name}")
-                player.sendMessage("chunk world edit $chunk  ------- ${worldEditWorld.getBiome(chunk)}")
-
-                world.unloadChunk(chunk.x, chunk.z)
-                world.setBiome(chunk.x, chunk.z, biome)
-                worldEditWorld.setBiome(chunk, biomeType)
-
-                world.unloadChunk(chunk.x, chunk.z)
-                worldEditWorld.commit()
-
-                player.sendMessage("chunk $chunk  ------- ${world.getBiome(chunk.x, chunk.z)}")
-                player.sendMessage("chunk world edit $chunk  ------- ${worldEditWorld.getBiome(chunk)}")
-            }
 
             val visitor = FlatRegionVisitor(Regions.asFlatRegion(cuboidSelection), replace)
             Operations.completeLegacy(visitor)
 
             val position = BlockVector2.at(player.location.blockX, player.location.blockZ)
-            replace.apply(position)
+            replace.apply(position)*/
 
-            player.sendMessage("${ChatColor.GREEN}W regionie kopalni został zmieniony biom! Zaloguj się ponownie, aby zobaczyć efekt!")
-
-            /*
-            World world = player.getWorld();
-            Region region;
-            Mask mask = editSession.getMask();
-            Mask2D mask2d = mask != null ? mask.toMask2D() : null;
-
-            if (atPosition) {
-                final BlockVector3 pos = player.getLocation().toVector().toBlockPoint();
-                region = new CuboidRegion(pos, pos);
-            } else {
-                region = session.getSelection(world);
-            }
-
-            FlatRegionFunction replace = new BiomeReplace(editSession, target);
-            if (mask2d != null) {
-                replace = new FlatRegionMaskingFilter(mask2d, replace);
-            }
-            FlatRegionVisitor visitor = new FlatRegionVisitor(Regions.asFlatRegion(region), replace);
-            Operations.completeLegacy(visitor);
-
-            player.print("Biomes were changed in " + visitor.getAffected() + " columns. You may have to rejoin your game (or close and reopen your world) to see a change.");
-             */
-
-            //world.setBiome(location.chunk.x, location.chunk.z, biome)
+            UsefulMethods.setBiomeOnArea(firstPointLocation, secondPointLocation, biome)
+            player.sendMessage("${ChatColor.GREEN}W regionie kopalni został zmieniony biom! Zaloguj się ponownie")
         }
 
         location.y += 1

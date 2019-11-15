@@ -3,6 +3,7 @@ package com.github.rhanjie.mines.utilities
 import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.database.UpdateQuery
 import com.github.rhanjie.mines.utilities.exceptions.KingdomNotFoundException
+import com.github.rhanjie.mines.utilities.exceptions.NotSameWorldsException
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldguard.WorldGuard
@@ -11,6 +12,7 @@ import com.songoda.kingdoms.constants.kingdom.OfflineKingdom
 import com.songoda.kingdoms.manager.game.GameManagement
 import com.songoda.kingdoms.manager.game.KingdomManager
 import org.bukkit.*
+import org.bukkit.block.Biome
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import java.sql.ResultSet
@@ -184,6 +186,27 @@ class UsefulMethods {
             }
 
             return chunks
+        }
+
+        fun setBiomeOnArea(firstPoint: Location, secondPoint: Location, biome: Biome) {
+            if (firstPoint.world != secondPoint.world) {
+                throw NotSameWorldsException("[MINES] Lokalizacje nie mają tego samego świata!")
+            }
+
+            val world = firstPoint.world
+            world ?: return
+
+            val minZ = min(firstPoint.blockZ, secondPoint.blockZ)
+            val maxZ = max(firstPoint.blockZ, secondPoint.blockZ)
+
+            val minX = min(firstPoint.blockX, secondPoint.blockX)
+            val maxX = max(firstPoint.blockX, secondPoint.blockX)
+
+            for (z in minZ..maxZ) {
+                for (x in minX..maxX) {
+                    world.setBiome(x, z, biome)
+                }
+            }
         }
 
         fun collectTaxes() {
