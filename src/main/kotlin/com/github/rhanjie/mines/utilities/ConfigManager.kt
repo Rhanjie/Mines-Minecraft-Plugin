@@ -35,10 +35,13 @@ class ConfigManager {
             config.addDefault("Mine.MinDistance", 50)
             config.addDefault("Mine.MaxDistance", 150)
             config.addDefault("Mine.CreateCost", 200)
+            config.addDefault("Mine.RemoveCost", 100)
+            config.addDefault("Mine.ResetCost", 75)
             config.addDefault("Mine.Tax", 50)
             config.addDefault("Mine.TaxHoursTime", 1)
 
             config.addDefault("Crafting.CreateCost", 25)
+            config.addDefault("Crafting.RemoveCost", 15)
             config.addDefault("Crafting.Tax", 20)
 
             //https://dev.bukkit.org/projects/supplies/pages/material-list

@@ -44,7 +44,7 @@ class PluginCommands : CommandExecutor {
         if (args.isEmpty())
             return this.helpCommand(sender)
 
-        if (args[0].toLowerCase() == "reset")
+        if (args[0].toLowerCase() == "clear")
             return this.clearUnusedBlocks(sender, args)
 
         if (!UsefulMethods.isPlayer(sender)) {
@@ -61,6 +61,7 @@ class PluginCommands : CommandExecutor {
             "s", "structures"   -> return this.structuresListCommand(player)
             "c", "add"          -> return this.createSubCommand(player, args)
             "r", "remove"       -> return this.removeSubCommand(player, args)
+            "rr", "reset"       -> return this.resetCommand(player, args)
 
             else -> sender.sendMessage("${ChatColor.RED}Nieznana komenda!")
         }
@@ -122,8 +123,8 @@ class PluginCommands : CommandExecutor {
             append("${ChatColor.GREEN}/km info\n")
             append("${ChatColor.GREEN}/km add <obiekt>\n")
             append("${ChatColor.GREEN}/km remove <obiekt>\n")
-            append("${ChatColor.GREEN}/km reset\n")
-
+            append("${ChatColor.GREEN}/km reset mine\n")
+            append("${ChatColor.RED}/km clear\n")
         }
 
         sender.sendMessage(help.toString())
@@ -221,7 +222,7 @@ class PluginCommands : CommandExecutor {
 
         val mineCreateCost = Mines.access.config.getInt("Mine.CreateCost")
         if (kingdom.resourcepoints < mineCreateCost) {
-            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie kopalni!")
+            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie kopalni! Potrzeba ${ChatColor.GOLD}$mineCreateCost")
 
             return false
         }
@@ -319,6 +320,8 @@ class PluginCommands : CommandExecutor {
 
         kingdom.resourcepoints -= mineCreateCost
 
+        //TODO: Create blocks package
+
         player.sendMessage("${ChatColor.GREEN}Stworzono kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}")
         player.sendMessage("Pobrano ${ChatColor.GOLD}$mineCreateCost ${ChatColor.WHITE}punktów zasobów")
 
@@ -375,6 +378,15 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
+        val mineRemoveCost = Mines.access.config.getInt("Mine.RemoveCost")
+        if (kingdom.resourcepoints < mineRemoveCost) {
+            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na usunięcie kopalni! Potrzeba ${ChatColor.GOLD}$mineRemoveCost")
+
+            return false
+        }
+
+        kingdom.resourcepoints -= mineRemoveCost
+
         location.block.type = Material.AIR
         UsefulMethods.removeMineFromDatabase(regionName)
         regionsManager.removeRegion(regionName)
@@ -405,7 +417,8 @@ class PluginCommands : CommandExecutor {
 
         val craftingTableCreateCost = Mines.access.config.getInt("Crafting.CreateCost")
         if (kingdom.resourcepoints < craftingTableCreateCost) {
-            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie stołu rzemieślniczego!")
+            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie stołu rzemieślniczego! " +
+                    "Potrzeba ${ChatColor.GOLD}$craftingTableCreateCost")
 
             return false
         }
@@ -495,6 +508,14 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
+        val craftingTableRemoveCost = Mines.access.config.getInt("Crafting.RemoveCost")
+        if (kingdom.resourcepoints < craftingTableRemoveCost) {
+            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na usunięcie stołu rzemieślniczego! " +
+                    "Potrzeba ${ChatColor.GOLD}$craftingTableRemoveCost")
+
+            return false
+        }
+
         val craftingId = data.getInt("id")
         UsefulMethods.removeCraftingInDatabase(craftingId)
 
@@ -528,6 +549,66 @@ class PluginCommands : CommandExecutor {
 
         sender.sendMessage("${ChatColor.GREEN}Wyczyszczono nieużywane bloki")
 
+        return true
+    }
+
+    private fun resetCommand(player: Player, args: Array<out String>): Boolean {
+        val world = player.world
+
+        //FABLED KINGDOMS VARIABLES
+        val playerManager = GameManagement.getPlayerManager()
+        val kingdomPlayer = playerManager.getSession(player)
+        val kingdom = kingdomPlayer.kingdom
+        player.isOp = true
+
+        if (kingdom == null || kingdom.king != player.uniqueId) {
+            player.sendMessage("${ChatColor.RED}Nie możesz usunąć kopalni nie będąc zarządcą królestwa!")
+
+            return false
+        }
+
+        //WORLD GUARD VARIABLES
+        val instance = WorldGuard.getInstance()
+        val container = instance.platform.regionContainer
+
+        val regionsManager = container.get(BukkitAdapter.adapt(world)) ?: return false
+        val regionName = "${kingdom.kingdomUuid}_mine_region"
+
+        if (!regionsManager.hasRegion(regionName)) {
+            player.sendMessage("${ChatColor.RED}Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED} nie istnieje!")
+
+            return false
+        }
+
+        val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
+        if(location.block.type != BEACON) {
+            player.sendMessage("${ChatColor.RED}Musisz trzymac kursor na sercu kopalni!")
+
+            return false
+        }
+
+        val data = UsefulMethods.getMineFromBeaconLocation(location)
+        if (data == null || !data.next()) {
+            player.sendMessage("${ChatColor.RED}Musisz trzymac kursor na sercu kopalni!")
+
+            return false
+        }
+
+        val kingdomUuid = data.getString("kingdom_id")
+        if (kingdomUuid != kingdom.kingdomUuid.toString()) {
+            player.sendMessage("${ChatColor.RED}Podana kopalnia należy do innego królestwa!")
+
+            return false
+        }
+
+        val mineResetCost = Mines.access.config.getInt("Mine.ResetCost")
+        if (kingdom.resourcepoints < mineResetCost) {
+            player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na zresetowanie kopalni! Potrzeba ${ChatColor.GOLD}$mineResetCost")
+
+            return false
+        }
+
+        //TODO: Get the blocks package and replace
         return true
     }
 }

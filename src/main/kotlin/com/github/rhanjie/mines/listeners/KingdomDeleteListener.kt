@@ -15,6 +15,9 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import java.util.*
+import java.awt.SystemColor.info
+
+
 
 class KingdomDeleteListener: Listener {
     @EventHandler(priority = EventPriority.NORMAL)
@@ -65,7 +68,11 @@ class KingdomDeleteListener: Listener {
 
         transaction.commit()
 
-        //Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "km reset")
+        //TODO: Not tested yet
+        Bukkit.getScheduler().runTask(Mines.access, Runnable {
+            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "km reset")
+        })
+
         Bukkit.getPlayer(kingdom.king)?.sendMessage("${ChatColor.GREEN}Pomyślnie usunięto wszystkie stoły rzemieślnicze i regiony!")
     }
 }
