@@ -296,18 +296,6 @@ class PluginCommands : CommandExecutor {
         regionsManager.save()
 
         if (biome != null) {
-            //TODO: Doesn't work
-            /*val cuboidSelection = CuboidRegion(worldEditWorld, firstPoint, secondPoint)
-            val blockArrayClipboard = BlockArrayClipboard(cuboidSelection)
-            val biomeType = BiomeType("minecraft:${biome.name.toLowerCase()}")
-            val replace = BiomeReplace(blockArrayClipboard, biomeType)
-
-            val visitor = FlatRegionVisitor(Regions.asFlatRegion(cuboidSelection), replace)
-            Operations.completeLegacy(visitor)
-
-            val position = BlockVector2.at(player.location.blockX, player.location.blockZ)
-            replace.apply(position)*/
-
             UsefulMethods.setBiomeOnArea(firstPointLocation, secondPointLocation, biome)
             player.sendMessage("${ChatColor.GREEN}W regionie kopalni został zmieniony biom! Zaloguj się ponownie")
         }
@@ -320,7 +308,9 @@ class PluginCommands : CommandExecutor {
 
         kingdom.resourcepoints -= mineCreateCost
 
-        //TODO: Create blocks package
+        Bukkit.getScheduler().runTaskAsynchronously(Mines.access, Runnable {
+            UsefulMethods.saveMapRegionToFile(regionName, firstPointLocation, secondPointLocation)
+        })
 
         player.sendMessage("${ChatColor.GREEN}Stworzono kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}")
         player.sendMessage("Pobrano ${ChatColor.GOLD}$mineCreateCost ${ChatColor.WHITE}punktów zasobów")
@@ -385,13 +375,14 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        kingdom.resourcepoints -= mineRemoveCost
-
         location.block.type = Material.AIR
         UsefulMethods.removeMineFromDatabase(regionName)
         regionsManager.removeRegion(regionName)
 
+        kingdom.resourcepoints -= mineRemoveCost
+
         player.sendMessage("${ChatColor.GREEN}Usunieto kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
+        player.sendMessage("Pobrano ${ChatColor.GOLD}$mineRemoveCost ${ChatColor.WHITE}punktów zasobów")
         return true
     }
 
@@ -608,7 +599,20 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Get the blocks package and replace
+        if (!UsefulMethods.resetMapRegionFromFile(regionName, world)) {
+            //DO NOT MODIFY ANY FILES FROM "CopiedRegions" DIRECTORY!
+
+            player.sendMessage("${ChatColor.RED}Nie udało się zresetować kopalni! Zgłoś ten problem administratorowi!")
+            Bukkit.getLogger().severe("Uszkodzony plik z zapisem regionu! Prawdopodobnie ktoś go zmodyfikował")
+
+            return false
+        }
+
+        kingdom.resourcepoints -= mineResetCost
+
+        player.sendMessage("${ChatColor.GREEN}Kopalnia została zresetowana!")
+        player.sendMessage("Pobrano ${ChatColor.GOLD}$mineResetCost ${ChatColor.WHITE}punktów zasobów")
+
         return true
     }
 }
