@@ -134,7 +134,7 @@ class PluginCommands : CommandExecutor {
         //DO NOT MODIFY THIS METHOD
 
         val help = StringBuilder().apply {
-            append("${ChatColor.WHITE}------ ${ChatColor.GREEN}Mines 1.3-SNAPSHOT" +
+            append("${ChatColor.WHITE}------ ${ChatColor.GREEN}Mines ${Mines.version}" +
                     "(for minecraft ${ChatColor.GOLD}1.13.2${ChatColor.WHITE}) ------\n")
             append("${ChatColor.GOLD}Author: ${ChatColor.WHITE}Marcin 'RhAnjiE' Dyla\n")
             append("${ChatColor.GOLD}Github: ${ChatColor.WHITE}https://github.com/Rhanjie\n")

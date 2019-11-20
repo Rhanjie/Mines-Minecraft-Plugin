@@ -230,7 +230,14 @@ class UsefulMethods {
             if (resultSet != null) {
                 while (resultSet.next()) {
                     val kingdomUuid = resultSet.getString("kingdom_id")
-                    val kingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]!!.kingdom
+                    val offlineKingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]
+                    if (offlineKingdom == null) {
+                        Bukkit.getLogger().severe("[Mines] W bazie danych istnieje odwołanie do nieistniejącego królestwa!")
+
+                        continue
+                    }
+
+                    val kingdom = offlineKingdom.kingdom
                     val owner = Bukkit.getPlayer(kingdom.king)
 
                     if (!this.collectTaxesFrom(kingdomsManager, resultSet, "mine_regions", "Mine")) {
@@ -272,7 +279,14 @@ class UsefulMethods {
                 while (resultSet.next()) {
                     val objectId = resultSet.getInt("id")
                     val kingdomUuid = resultSet.getString("kingdom_id")
-                    val kingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]!!.kingdom
+                    val offlineKingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]
+                    if (offlineKingdom == null) {
+                        Bukkit.getLogger().severe("[Mines] W bazie danych istnieje odwołanie do nieistniejącego królestwa!")
+
+                        continue
+                    }
+
+                    val kingdom = offlineKingdom.kingdom
                     val owner = Bukkit.getPlayer(kingdom.king)
 
                     if (!this.collectTaxesFrom(kingdomsManager, resultSet, "kingdom_craftings", "Crafting")) {
@@ -359,15 +373,16 @@ class UsefulMethods {
 
             val maxY = world.maxHeight - 1
 
-            var highestLocation = Location(world, 0.0, 0.0, 0.0)
-            var blocks = mutableListOf<String>()
-            var currentMaterial = Material.AIR
-            var amount = 1
+            var highestLocation: Location
+            var blocks: MutableList<String>
+            var currentMaterial: Material
+            var amount: Int
+            var savableBlocks = Mines.access.config.getStringList("Mine.SavableBlocks")
 
             for (z in minZ..maxZ) {
                 for (x in minX..maxX) {
                     highestLocation = Location(world, 0.0, 0.0, 0.0)
-                    blocks = mutableListOf<String>()
+                    blocks = mutableListOf()
                     currentMaterial = Material.AIR
                     amount = 1
 
@@ -384,7 +399,10 @@ class UsefulMethods {
 
                     for (y in highestLocation.y.toInt() - 1 downTo 1) {
                         if (world.getBlockAt(x, y, z).type != currentMaterial) {
-                            blocks.add("${currentMaterial.name} $amount")
+                            if (savableBlocks.contains(currentMaterial.name))
+                                blocks.add("${currentMaterial.name} $amount")
+
+                            else blocks.add("${Material.STONE.name} $amount")
 
                             currentMaterial = world.getBlockAt(x, y, z).type
                             amount = 1
@@ -414,7 +432,7 @@ class UsefulMethods {
             var blocks: List<String>
 
             for (key in section.getKeys(false)) {
-                blocks = regionData.getList("Region.$key") as List<String>
+                blocks = regionData.getStringList("Region.$key")
                 if (blocks.isEmpty())
                     continue
 
