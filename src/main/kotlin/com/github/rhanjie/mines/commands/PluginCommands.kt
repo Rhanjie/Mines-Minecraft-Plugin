@@ -58,7 +58,6 @@ class PluginCommands : CommandExecutor {
         when (args[0].toLowerCase()) {
             "h", "help"         -> return this.helpCommand(player)
             "i", "info"         -> return this.infoCommand(player)
-            "s", "structures"   -> return this.structuresListCommand(player)
             "c", "add"          -> return this.createSubCommand(player, args)
             "r", "remove"       -> return this.removeSubCommand(player, args)
             "rr", "reset"       -> return this.resetCommand(player, args)
@@ -123,8 +122,7 @@ class PluginCommands : CommandExecutor {
             append("${ChatColor.GREEN}/km info\n")
             append("${ChatColor.GREEN}/km add <obiekt>\n")
             append("${ChatColor.GREEN}/km remove <obiekt>\n")
-            append("${ChatColor.GREEN}/km reset mine\n")
-            append("${ChatColor.RED}/km clear\n")
+            append("${ChatColor.GREEN}/km reset\n")
         }
 
         sender.sendMessage(help.toString())
@@ -136,43 +134,14 @@ class PluginCommands : CommandExecutor {
         //DO NOT MODIFY THIS METHOD
 
         val help = StringBuilder().apply {
-            append("${ChatColor.GREEN}-------- Mines 1.2-SNAPSHOT (for minecraft ${ChatColor.GOLD}1.13.2${ChatColor.WHITE}) --------\n")
+            append("${ChatColor.WHITE}------ ${ChatColor.GREEN}Mines 1.3-SNAPSHOT" +
+                    "(for minecraft ${ChatColor.GOLD}1.13.2${ChatColor.WHITE}) ------\n")
             append("${ChatColor.GOLD}Author: ${ChatColor.WHITE}Marcin 'RhAnjiE' Dyla\n")
             append("${ChatColor.GOLD}Github: ${ChatColor.WHITE}https://github.com/Rhanjie\n")
             append("${ChatColor.GOLD}Linkedin: ${ChatColor.WHITE}https://linkedin.com/in/rhanjie/\n")
         }
 
         player.sendMessage(help.toString())
-        return true
-    }
-
-    /******************************************************************************************************************/
-    private fun structuresListCommand(player: Player): Boolean {
-        //TODO: Not finished yet
-
-        //FABLED KINGDOMS VARIABLES
-        val playerManager = GameManagement.getPlayerManager()
-        val kingdomPlayer = playerManager.getSession(player)
-        val kingdom = kingdomPlayer.kingdom
-
-        if (kingdom == null || kingdom.king != player.uniqueId) {
-            player.sendMessage("${ChatColor.RED}Musisz być zarządcą królestwa, aby otworzyć menu zarządzania kopalnią!")
-
-            return false
-        }
-
-        val inventory = Bukkit.createInventory(player, 9, "Menu zarządzania")
-
-        val testItem = ItemStack(Material.BOOK)
-
-        if (testItem.itemMeta != null) {
-            (testItem.itemMeta as ItemMeta).setDisplayName("Testowy przedmiot!")
-        }
-
-        inventory.addItem(testItem)
-        player.openInventory(inventory)
-        player.sendMessage("test")
-
         return true
     }
 
