@@ -336,7 +336,6 @@ class PluginCommands : CommandExecutor {
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
-        player.isOp = true
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
             player.sendMessage("${ChatColor.RED}Nie możesz usunąć kopalni nie będąc zarządcą królestwa!")
@@ -559,7 +558,6 @@ class PluginCommands : CommandExecutor {
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
-        player.isOp = true
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
             player.sendMessage("${ChatColor.RED}Nie możesz usunąć kopalni nie będąc zarządcą królestwa!")
