@@ -1,6 +1,7 @@
 package com.github.rhanjie.mines.utilities
 
 import com.github.rhanjie.mines.Mines
+import org.bukkit.Material
 import java.io.File
 import org.bukkit.configuration.file.FileConfiguration
 
@@ -24,6 +25,11 @@ class ConfigManager {
         private fun createDefaultConfigIfNotExist() {
             config.options().copyDefaults(true)
 
+            val savableBlocks = listOf(
+                Material.GRASS_BLOCK.name, Material.DIRT.name, Material.BEACON.name,
+                Material.STONE.name, Material.GRANITE.name, Material.DIORITE.name, Material.ANDESITE.name,
+                Material.SAND.name, Material.SANDSTONE.name, Material.WATER.name, Material.LAVA.name)
+
             config.addDefault("MySQL.Hostname", "localhost")
             config.addDefault("MySQL.Port", "3306")
             config.addDefault("MySQL.Database", "fabled_kingdoms")
@@ -39,6 +45,7 @@ class ConfigManager {
             config.addDefault("Mine.ResetCost", 75)
             config.addDefault("Mine.Tax", 50)
             config.addDefault("Mine.TaxHoursTime", 1)
+            config.addDefault("Mine.SavableBlocks", savableBlocks)
 
             config.addDefault("Crafting.CreateCost", 25)
             config.addDefault("Crafting.RemoveCost", 15)

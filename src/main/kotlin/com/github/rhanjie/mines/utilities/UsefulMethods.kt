@@ -14,7 +14,9 @@ import com.songoda.kingdoms.manager.game.KingdomManager
 import org.bukkit.*
 import org.bukkit.block.Biome
 import org.bukkit.command.CommandSender
+import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
+import java.io.File
 import java.sql.ResultSet
 import java.sql.Time
 import java.time.LocalDateTime
@@ -26,7 +28,8 @@ import kotlin.math.min
 
 class UsefulMethods {
     companion object {
-        private val databaseManager = Mines.access.databaseManager
+        private val plugin = Mines.access
+        private val databaseManager = plugin.databaseManager
 
         fun isPlayer(sender: CommandSender): Boolean {
             if (sender !is Player) {
@@ -227,7 +230,14 @@ class UsefulMethods {
             if (resultSet != null) {
                 while (resultSet.next()) {
                     val kingdomUuid = resultSet.getString("kingdom_id")
-                    val kingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]!!.kingdom
+                    val offlineKingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]
+                    if (offlineKingdom == null) {
+                        Bukkit.getLogger().severe("[Mines] W bazie danych istnieje odwołanie do nieistniejącego królestwa!")
+
+                        continue
+                    }
+
+                    val kingdom = offlineKingdom.kingdom
                     val owner = Bukkit.getPlayer(kingdom.king)
 
                     if (!this.collectTaxesFrom(kingdomsManager, resultSet, "mine_regions", "Mine")) {
@@ -269,7 +279,14 @@ class UsefulMethods {
                 while (resultSet.next()) {
                     val objectId = resultSet.getInt("id")
                     val kingdomUuid = resultSet.getString("kingdom_id")
-                    val kingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]!!.kingdom
+                    val offlineKingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]
+                    if (offlineKingdom == null) {
+                        Bukkit.getLogger().severe("[Mines] W bazie danych istnieje odwołanie do nieistniejącego królestwa!")
+
+                        continue
+                    }
+
+                    val kingdom = offlineKingdom.kingdom
                     val owner = Bukkit.getPlayer(kingdom.king)
 
                     if (!this.collectTaxesFrom(kingdomsManager, resultSet, "kingdom_craftings", "Crafting")) {
@@ -322,6 +339,130 @@ class UsefulMethods {
                 updateQuery.execute()
 
                 owner?.sendMessage("Pobrano podatek w wysokości ${ChatColor.GOLD}$tax${ChatColor.WHITE}!")
+            }
+
+            return true
+        }
+
+        fun saveMapRegionToFile(name: String, firstPoint: Location, secondPoint: Location) {
+            val dataFolder = File(plugin.dataFolder.absolutePath + File.separator + "CopiedRegions")
+            if (!dataFolder.exists())
+                dataFolder.mkdir()
+
+            val file = File(dataFolder.absolutePath, "$name.yml")
+            if (file.exists())
+                file.delete()
+
+            file.createNewFile()
+
+            val regionData = YamlConfiguration.loadConfiguration(file)
+            regionData.options().copyDefaults(true)
+
+            if (firstPoint.world != secondPoint.world) {
+                throw NotSameWorldsException("[MINES] Lokalizacje nie mają tego samego świata!")
+            }
+
+            val world = firstPoint.world
+            world ?: return
+
+            val minZ = min(firstPoint.blockZ, secondPoint.blockZ)
+            val maxZ = max(firstPoint.blockZ, secondPoint.blockZ)
+
+            val minX = min(firstPoint.blockX, secondPoint.blockX)
+            val maxX = max(firstPoint.blockX, secondPoint.blockX)
+
+            val maxY = world.maxHeight - 1
+
+            var highestLocation: Location
+            var blocks: MutableList<String>
+            var currentMaterial: Material
+            var amount: Int
+            var savableBlocks = Mines.access.config.getStringList("Mine.SavableBlocks")
+
+            for (z in minZ..maxZ) {
+                for (x in minX..maxX) {
+                    highestLocation = Location(world, 0.0, 0.0, 0.0)
+                    blocks = mutableListOf()
+                    currentMaterial = Material.AIR
+                    amount = 1
+
+                    for (y in maxY downTo 1) {
+                        if (world.getBlockAt(x, y, z).type != Material.AIR) {
+                            highestLocation = Location(world, x.toDouble(), y.toDouble(), z.toDouble())
+
+                            currentMaterial = world.getBlockAt(x, y, z).type
+                            amount = 1
+
+                            break
+                        }
+                    }
+
+                    for (y in highestLocation.y.toInt() - 1 downTo 1) {
+                        if (world.getBlockAt(x, y, z).type != currentMaterial) {
+                            if (savableBlocks.contains(currentMaterial.name))
+                                blocks.add("${currentMaterial.name} $amount")
+
+                            else blocks.add("${Material.STONE.name} $amount")
+
+                            currentMaterial = world.getBlockAt(x, y, z).type
+                            amount = 1
+                        }
+
+                        else amount += 1
+                    }
+
+                    val highestX = highestLocation.blockX
+                    val highestY = highestLocation.blockY
+                    val highestZ = highestLocation.blockZ
+                    regionData.addDefault("Region.$highestX:$highestY:$highestZ", blocks)
+                }
+            }
+
+            regionData.save(file)
+        }
+
+        fun resetMapRegionFromFile(name: String, world: World): Boolean {
+            val dataFolder = File(plugin.dataFolder.absolutePath + File.separator + "CopiedRegions")
+            val file = File(dataFolder.absolutePath, "$name.yml")
+
+            val regionData = YamlConfiguration.loadConfiguration(file)
+            val section = regionData.getConfigurationSection("Region")
+            section ?: return false
+
+            var blocks: List<String>
+
+            for (key in section.getKeys(false)) {
+                blocks = regionData.getStringList("Region.$key")
+                if (blocks.isEmpty())
+                    continue
+
+                val axes = key.split(":")
+                if (axes.size != 3)
+                    return false
+
+                val location = Location(world, axes[0].toDouble(), axes[1].toDouble(), axes[2].toDouble())
+                for (element in blocks) {
+                    val separatedElements = element.split(" ")
+                    if (separatedElements.size != 2)
+                        return false
+
+                    val materialName = separatedElements[0]
+                    val amount = separatedElements[1].toInt()
+
+                    var material = Material.getMaterial(materialName)
+                    if (material == null)
+                        material = Material.AIR
+
+                    var currentY = location.y.toInt()
+                    for (y in 0 until amount) {
+                        location.block.type = material
+                        location.y -= 1
+
+                        if (location.y <= 0) {
+                            location.y = 0.0
+                        }
+                    }
+                }
             }
 
             return true

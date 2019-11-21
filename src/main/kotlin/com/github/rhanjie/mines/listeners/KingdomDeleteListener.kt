@@ -68,9 +68,8 @@ class KingdomDeleteListener: Listener {
 
         transaction.commit()
 
-        //TODO: Not tested yet
         Bukkit.getScheduler().runTask(Mines.access, Runnable {
-            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "km reset")
+            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "km clear")
         })
 
         Bukkit.getPlayer(kingdom.king)?.sendMessage("${ChatColor.GREEN}Pomyślnie usunięto wszystkie stoły rzemieślnicze i regiony!")

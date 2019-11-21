@@ -75,7 +75,6 @@ class CraftListener: Listener {
             return
         }
 
-        //TODO: Implement cache system to reduce mysql queries
         val recipeSet = result.getString("recipe_set")
         val itemType = (event.currentItem as ItemStack).type.toString()
 

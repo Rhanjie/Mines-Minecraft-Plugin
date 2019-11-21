@@ -58,7 +58,6 @@ class PluginCommands : CommandExecutor {
         when (args[0].toLowerCase()) {
             "h", "help"         -> return this.helpCommand(player)
             "i", "info"         -> return this.infoCommand(player)
-            "s", "structures"   -> return this.structuresListCommand(player)
             "c", "add"          -> return this.createSubCommand(player, args)
             "r", "remove"       -> return this.removeSubCommand(player, args)
             "rr", "reset"       -> return this.resetCommand(player, args)
@@ -123,8 +122,7 @@ class PluginCommands : CommandExecutor {
             append("${ChatColor.GREEN}/km info\n")
             append("${ChatColor.GREEN}/km add <obiekt>\n")
             append("${ChatColor.GREEN}/km remove <obiekt>\n")
-            append("${ChatColor.GREEN}/km reset mine\n")
-            append("${ChatColor.RED}/km clear\n")
+            append("${ChatColor.GREEN}/km reset\n")
         }
 
         sender.sendMessage(help.toString())
@@ -136,43 +134,14 @@ class PluginCommands : CommandExecutor {
         //DO NOT MODIFY THIS METHOD
 
         val help = StringBuilder().apply {
-            append("${ChatColor.GREEN}-------- Mines 1.2-SNAPSHOT (for minecraft ${ChatColor.GOLD}1.13.2${ChatColor.WHITE}) --------\n")
+            append("${ChatColor.WHITE}------ ${ChatColor.GREEN}Mines ${Mines.version}" +
+                    "(for minecraft ${ChatColor.GOLD}1.13.2${ChatColor.WHITE}) ------\n")
             append("${ChatColor.GOLD}Author: ${ChatColor.WHITE}Marcin 'RhAnjiE' Dyla\n")
             append("${ChatColor.GOLD}Github: ${ChatColor.WHITE}https://github.com/Rhanjie\n")
             append("${ChatColor.GOLD}Linkedin: ${ChatColor.WHITE}https://linkedin.com/in/rhanjie/\n")
         }
 
         player.sendMessage(help.toString())
-        return true
-    }
-
-    /******************************************************************************************************************/
-    private fun structuresListCommand(player: Player): Boolean {
-        //TODO: Not finished yet
-
-        //FABLED KINGDOMS VARIABLES
-        val playerManager = GameManagement.getPlayerManager()
-        val kingdomPlayer = playerManager.getSession(player)
-        val kingdom = kingdomPlayer.kingdom
-
-        if (kingdom == null || kingdom.king != player.uniqueId) {
-            player.sendMessage("${ChatColor.RED}Musisz być zarządcą królestwa, aby otworzyć menu zarządzania kopalnią!")
-
-            return false
-        }
-
-        val inventory = Bukkit.createInventory(player, 9, "Menu zarządzania")
-
-        val testItem = ItemStack(Material.BOOK)
-
-        if (testItem.itemMeta != null) {
-            (testItem.itemMeta as ItemMeta).setDisplayName("Testowy przedmiot!")
-        }
-
-        inventory.addItem(testItem)
-        player.openInventory(inventory)
-        player.sendMessage("test")
-
         return true
     }
 
@@ -296,18 +265,6 @@ class PluginCommands : CommandExecutor {
         regionsManager.save()
 
         if (biome != null) {
-            //TODO: Doesn't work
-            /*val cuboidSelection = CuboidRegion(worldEditWorld, firstPoint, secondPoint)
-            val blockArrayClipboard = BlockArrayClipboard(cuboidSelection)
-            val biomeType = BiomeType("minecraft:${biome.name.toLowerCase()}")
-            val replace = BiomeReplace(blockArrayClipboard, biomeType)
-
-            val visitor = FlatRegionVisitor(Regions.asFlatRegion(cuboidSelection), replace)
-            Operations.completeLegacy(visitor)
-
-            val position = BlockVector2.at(player.location.blockX, player.location.blockZ)
-            replace.apply(position)*/
-
             UsefulMethods.setBiomeOnArea(firstPointLocation, secondPointLocation, biome)
             player.sendMessage("${ChatColor.GREEN}W regionie kopalni został zmieniony biom! Zaloguj się ponownie")
         }
@@ -320,7 +277,9 @@ class PluginCommands : CommandExecutor {
 
         kingdom.resourcepoints -= mineCreateCost
 
-        //TODO: Create blocks package
+        Bukkit.getScheduler().runTaskAsynchronously(Mines.access, Runnable {
+            UsefulMethods.saveMapRegionToFile(regionName, firstPointLocation, secondPointLocation)
+        })
 
         player.sendMessage("${ChatColor.GREEN}Stworzono kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}")
         player.sendMessage("Pobrano ${ChatColor.GOLD}$mineCreateCost ${ChatColor.WHITE}punktów zasobów")
@@ -384,13 +343,14 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        kingdom.resourcepoints -= mineRemoveCost
-
         location.block.type = Material.AIR
         UsefulMethods.removeMineFromDatabase(regionName)
         regionsManager.removeRegion(regionName)
 
+        kingdom.resourcepoints -= mineRemoveCost
+
         player.sendMessage("${ChatColor.GREEN}Usunieto kopalnie krolestwa ${ChatColor.GOLD}${kingdom.kingdomName}!")
+        player.sendMessage("Pobrano ${ChatColor.GOLD}$mineRemoveCost ${ChatColor.WHITE}punktów zasobów")
         return true
     }
 
@@ -606,7 +566,20 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        //TODO: Get the blocks package and replace
+        if (!UsefulMethods.resetMapRegionFromFile(regionName, world)) {
+            //DO NOT MODIFY ANY FILES FROM "CopiedRegions" DIRECTORY!
+
+            player.sendMessage("${ChatColor.RED}Nie udało się zresetować kopalni! Zgłoś ten problem administratorowi!")
+            Bukkit.getLogger().severe("Uszkodzony plik z zapisem regionu! Prawdopodobnie ktoś go zmodyfikował")
+
+            return false
+        }
+
+        kingdom.resourcepoints -= mineResetCost
+
+        player.sendMessage("${ChatColor.GREEN}Kopalnia została zresetowana!")
+        player.sendMessage("Pobrano ${ChatColor.GOLD}$mineResetCost ${ChatColor.WHITE}punktów zasobów")
+
         return true
     }
 }
