@@ -76,7 +76,6 @@ class ClickBlockListener: Listener {
 
         if (kingdom == null) {
             player.sendMessage("${ChatColor.RED}Nie mozesz korzystac ze stolu rzemieslniczego!")
-            player.isOp = true
             event.isCancelled = true
 
             return
