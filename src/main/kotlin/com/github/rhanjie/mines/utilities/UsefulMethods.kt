@@ -18,6 +18,7 @@ import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
 import java.io.File
 import java.sql.ResultSet
+import java.sql.SQLException
 import java.sql.Time
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -71,8 +72,8 @@ class UsefulMethods {
         fun addNewCrafting(kingdomUuid: String, location: Location, recipeSet: String) {
             val preparedStatement = databaseManager.updateQuery().setQuery(
                 "INSERT INTO kingdom_craftings (kingdom_id, recipe_set, " +
-                "position_x, position_y, position_z, created_at, last_tax_date) " +
-                "VALUES (?, ?, ?, ?, ?, now(), now()) " +
+                "position_x, position_y, position_z, taxable, created_at, last_tax_date) " +
+                "VALUES (?, ?, ?, ?, ?, true, now(), now()) " +
                 "ON DUPLICATE KEY UPDATE kingdom_id = kingdom_id;")
 
             preparedStatement ?: return
@@ -94,6 +95,23 @@ class UsefulMethods {
         fun removeCraftingInDatabase(craftingId: Int) {
             val reoveCraftingsFromMine = "DELETE FROM kingdom_craftings WHERE id = ${craftingId};"
             databaseManager.updateQuery().setQuery(reoveCraftingsFromMine)!!.execute()
+        }
+
+        fun modifyCraftingTableTaxStatus(craftingId: Int, status: Boolean) {
+            val modifyTaxStatus = "UPDATE FROM kingdom_craftings SET taxable = $status WHERE id = ${craftingId};"
+            databaseManager.updateQuery().setQuery(modifyTaxStatus)!!.execute()
+        }
+
+        fun checkIfAnyCraftingIsNotTaxable(kingdomUuid: String): Boolean {
+            val query = databaseManager.selectQuery()
+            query.setQuery("SELECT id FROM kingdom_craftings WHERE kingdom_id = $kingdomUuid and taxable = false;")
+            query.execute()
+
+            val resultSet = query.resultSet
+            if (resultSet == null || !resultSet.next())
+                return false
+
+            return true
         }
 
         fun getCraftingFromLocation(location: Location): ResultSet? {
@@ -314,6 +332,15 @@ class UsefulMethods {
 
             val updateQuery: UpdateQuery
 
+            try {
+                val isTaxable = resultSet.getBoolean("taxable")
+
+                if (!isTaxable)
+                    return true
+            }
+
+            catch(exception: SQLException) { }
+
             val regionId = resultSet.getInt("id")
             val time = resultSet.getTimestamp("last_tax_date").toLocalDateTime().plusHours(extraHours)
 
@@ -377,7 +404,7 @@ class UsefulMethods {
             var blocks: MutableList<String>
             var currentMaterial: Material
             var amount: Int
-            var savableBlocks = Mines.access.config.getStringList("Mine.SavableBlocks")
+            val savableBlocks = Mines.access.config.getStringList("Mine.SavableBlocks")
 
             for (z in minZ..maxZ) {
                 for (x in minX..maxX) {
@@ -453,7 +480,6 @@ class UsefulMethods {
                     if (material == null)
                         material = Material.AIR
 
-                    var currentY = location.y.toInt()
                     for (y in 0 until amount) {
                         location.block.type = material
                         location.y -= 1

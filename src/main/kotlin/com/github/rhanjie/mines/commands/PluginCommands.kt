@@ -61,6 +61,7 @@ class PluginCommands : CommandExecutor {
             "c", "add"          -> return this.createSubCommand(player, args)
             "r", "remove"       -> return this.removeSubCommand(player, args)
             "rr", "reset"       -> return this.resetCommand(player, args)
+            "t", "tax"          -> return this.setTaxation(player, args)
 
             else -> sender.sendMessage("${ChatColor.RED}Nieznana komenda!")
         }
@@ -123,6 +124,9 @@ class PluginCommands : CommandExecutor {
             append("${ChatColor.GREEN}/km add <obiekt>\n")
             append("${ChatColor.GREEN}/km remove <obiekt>\n")
             append("${ChatColor.GREEN}/km reset\n")
+
+            if (sender !is Player || sender.hasPermission("Mines.SetTaxationCommand"))
+                append("${ChatColor.GREEN}/km tax true/false\n")
         }
 
         sender.sendMessage(help.toString())
@@ -489,7 +493,7 @@ class PluginCommands : CommandExecutor {
         val unusedBlocks = Mines.access.blocksToRemove
 
         if (!sender.hasPermission("Mines.ClearCommand")) {
-            sender.sendMessage("${ChatColor.RED}Nie masz uprawnień, aby używać tej metody!")
+            sender.sendMessage("${ChatColor.RED}Nie masz uprawnień, aby używać tej komendy!")
 
             return false
         }
@@ -581,6 +585,55 @@ class PluginCommands : CommandExecutor {
 
         player.sendMessage("${ChatColor.GREEN}Kopalnia została zresetowana!")
         player.sendMessage("Pobrano ${ChatColor.GOLD}$mineResetCost ${ChatColor.WHITE}punktów zasobów")
+
+        return true
+    }
+
+    private fun setTaxation(player: Player, args: Array<out String>): Boolean {
+        if (!player.hasPermission("Mines.SetTaxationCommand")) {
+            player.sendMessage("${ChatColor.RED}Nie masz uprawnień, aby używać tej komendy!")
+
+            return false
+        }
+
+        if (args.size != 2 || args[1].equals("true", true) || args[1].equals("false", true)) {
+            player.sendMessage("${ChatColor.RED}Niepoprawne argumenty!")
+            player.sendMessage("${ChatColor.RED}Użycie: \"${ChatColor.GOLD}/km tax false/true")
+
+            return false
+        }
+
+        val block = player.getTargetBlock(null, 10)
+
+        if (block.type != Material.CRAFTING_TABLE) {
+            player.sendMessage("${ChatColor.RED}Musisz wskazać na stół rzemieślniczy!")
+
+            return false
+        }
+
+        val data = UsefulMethods.getCraftingFromLocation(block.location)
+        if (data == null || !data.next()) {
+            player.sendMessage("${ChatColor.RED}Podany stół rzemieślniczy nie należy do żadnego królestwa!")
+
+            return false
+        }
+
+        val craftingId = data.getInt("id")
+        val kingdomUuid = data.getString("Kingdom_id")
+
+        if (UsefulMethods.checkIfAnyCraftingIsNotTaxable(kingdomUuid)) {
+            player.sendMessage("${ChatColor.RED}Królestwo ma już jeden stół rzemieślniczy zwolniony z podatku!")
+
+            return false
+        }
+
+        val status = args[1].toBoolean()
+        UsefulMethods.modifyCraftingTableTaxStatus(craftingId, status)
+
+        when (status) {
+            true  -> player.sendMessage("${ChatColor.GREEN}Dodano podatek za ten stół rzemieślniczy!")
+            false -> player.sendMessage("${ChatColor.GREEN}Usunięto podatek za ten stół rzemieślniczy!")
+        }
 
         return true
     }
