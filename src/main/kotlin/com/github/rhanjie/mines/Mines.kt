@@ -93,6 +93,7 @@ class Mines : JavaPlugin() {
         manager.registerEvents(PlayerLeaveKingdomListener(), this)
         manager.registerEvents(KingdomDeleteListener(), this)
         manager.registerEvents(LandUnclaimListener(), this)
+        manager.registerEvents(ExplosionProtectListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {
