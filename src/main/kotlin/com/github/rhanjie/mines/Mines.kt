@@ -4,7 +4,6 @@ import com.github.rhanjie.mines.commands.PluginCommands
 import com.github.rhanjie.mines.listeners.*
 import com.github.rhanjie.mines.utilities.ConfigManager
 import com.github.rhanjie.mines.utilities.UsefulMethods
-import com.github.rhanjie.mines.utilities.cache.MineRegion
 import com.github.rhanjie.mines.utilities.database.DatabaseManager
 import org.bukkit.Bukkit
 import org.bukkit.Location
@@ -21,13 +20,12 @@ class Mines : JavaPlugin() {
     lateinit var databaseManager: DatabaseManager
         private set
 
-    val mineRegions = mutableMapOf<String, MineRegion>()
     val blocksToRemove = mutableListOf<Location>()
     val playersWithCooldown = mutableMapOf<UUID, LocalDateTime>()
 
     override fun onEnable() {
         access = this
-        version = "1.0"
+        version = "1.1"
 
         ConfigManager.loadAll()
 
@@ -40,8 +38,17 @@ class Mines : JavaPlugin() {
             { UsefulMethods.collectTaxes() }, 0L, (minute * 15).toLong())
     }
 
-    override fun onDisable() {
+    fun reload() {
+        Bukkit.getScheduler().runTask(this, Runnable {
+            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "km clear")
+        })
 
+        playersWithCooldown.clear()
+
+        this.reloadConfig()
+        ConfigManager.loadAll()
+
+        this.initMySQL()
     }
 
     private fun initMySQL() {

@@ -44,8 +44,12 @@ class PluginCommands : CommandExecutor {
         if (args.isEmpty())
             return this.helpCommand(sender)
 
-        if (args[0].toLowerCase() == "clear")
-            return this.clearUnusedBlocks(sender, args)
+        val mainArg = args[0].toLowerCase()
+        if (mainArg == "clear")
+            return this.clearUnusedBlocksCommand(sender)
+
+        if (mainArg == "reload")
+            return this.reloadCommand(sender)
 
         if (!UsefulMethods.isPlayer(sender)) {
             sender.sendMessage("[Mines] Tylko gracz może używać komend tego pluginu")
@@ -55,12 +59,12 @@ class PluginCommands : CommandExecutor {
 
         val player = sender as Player
 
-        when (args[0].toLowerCase()) {
+        when (mainArg) {
             "h", "help"         -> return this.helpCommand(player)
             "i", "info"         -> return this.infoCommand(player)
             "c", "add"          -> return this.createSubCommand(player, args)
             "r", "remove"       -> return this.removeSubCommand(player, args)
-            "rr", "reset"       -> return this.resetCommand(player, args)
+            "rr", "reset"       -> return this.resetCommand(player)
             "t", "tax"          -> return this.setTaxation(player, args)
 
             else -> sender.sendMessage("${ChatColor.RED}Nieznana komenda!")
@@ -104,7 +108,7 @@ class PluginCommands : CommandExecutor {
 
         when(otherArgs[0].toLowerCase()) {
             "m", "mine"      -> return removeCommand(player)
-            "c", "crafting"  -> return removeCrafting(player, otherArgs.toTypedArray())
+            "c", "crafting"  -> return removeCrafting(player)
 
             else -> {
                 player.sendMessage("${ChatColor.RED}Nieznany obiekt do usunięcia!")
@@ -146,6 +150,20 @@ class PluginCommands : CommandExecutor {
         }
 
         player.sendMessage(help.toString())
+        return true
+    }
+
+    /******************************************************************************************************************/
+    private fun reloadCommand(sender: CommandSender): Boolean {
+        if (!sender.hasPermission("Mines.Reload")) {
+            sender.sendMessage("${ChatColor.RED}Nie masz uprawnień, aby używać tej komendy!")
+
+            return false
+        }
+
+        Mines.access.reload()
+        sender.sendMessage("${ChatColor.GOLD}[NoticeBoard] ${ChatColor.GREEN}Plugin został przeładowany!")
+
         return true
     }
 
@@ -444,7 +462,7 @@ class PluginCommands : CommandExecutor {
     }
 
     /******************************************************************************************************************/
-    private fun removeCrafting(player: Player, args: Array<out String>): Boolean {
+    private fun removeCrafting(player: Player): Boolean {
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
@@ -488,7 +506,7 @@ class PluginCommands : CommandExecutor {
     }
 
     /******************************************************************************************************************/
-    private fun clearUnusedBlocks(sender: CommandSender, args: Array<out String>): Boolean {
+    private fun clearUnusedBlocksCommand(sender: CommandSender): Boolean {
         val unusedBlocks = Mines.access.blocksToRemove
 
         if (!sender.hasPermission("Mines.ClearCommand")) {
@@ -515,7 +533,7 @@ class PluginCommands : CommandExecutor {
         return true
     }
 
-    private fun resetCommand(player: Player, args: Array<out String>): Boolean {
+    private fun resetCommand(player: Player): Boolean {
         val world = player.world
 
         //FABLED KINGDOMS VARIABLES

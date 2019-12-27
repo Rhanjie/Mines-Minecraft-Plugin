@@ -27,7 +27,7 @@ class ClickBlockListener: Listener {
 
         when (block.type) {
             Material.BEACON         -> this.manageClickIfBeacon(event, player, block.location)
-            Material.CRAFTING_TABLE -> this.manageClickIfCraftingTable(event, player, block, block.location)
+            Material.CRAFTING_TABLE -> this.manageClickIfCraftingTable(event, player, block)
 
             else -> return
         }
@@ -54,6 +54,7 @@ class ClickBlockListener: Listener {
                 val removeCost = config.getInt("Mine.RemoveCost")
 
                 player.sendMessage("${ChatColor.AQUA}--- Informacje o twojej kopalni ---")
+                player.sendMessage("${ChatColor.GOLD}Wielkość: ${ChatColor.WHITE}${width}x${height}")
                 player.sendMessage("${ChatColor.GOLD}Podatek: ${ChatColor.WHITE}$tax${ChatColor.GOLD}/${ChatColor.WHITE}$time godzin(y)")
                 player.sendMessage("${ChatColor.GOLD}Koszt zresetowania terenu: ${ChatColor.WHITE}$resetCost")
                 player.sendMessage("${ChatColor.GOLD}Koszt usunięcia kopalni: ${ChatColor.WHITE}$removeCost")
@@ -69,7 +70,7 @@ class ClickBlockListener: Listener {
         }
     }
 
-    private fun manageClickIfCraftingTable(event: PlayerInteractEvent, player: Player, block: Block, location: Location) {
+    private fun manageClickIfCraftingTable(event: PlayerInteractEvent, player: Player, block: Block) {
         val playerManager = GameManagement.getPlayerManager()
         val kingdomPlayer = playerManager.getSession(player)
         val kingdom = kingdomPlayer.kingdom
