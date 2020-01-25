@@ -4,6 +4,7 @@ import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.songoda.kingdoms.manager.game.GameManagement
 import nl.knokko.customitems.plugin.CustomItemsPlugin
+import org.bukkit.Bukkit
 import org.bukkit.ChatColor
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -22,8 +23,6 @@ class CraftCustomItemListener: Listener {
         inventory ?: return
 
         if (event.inventory.type == InventoryType.CRAFTING) {
-            event.isCancelled = true
-
             return
         }
 
@@ -79,7 +78,7 @@ class CraftCustomItemListener: Listener {
         }
 
         val recipeSet = result.getString("recipe_set")
-        var itemType = customItem.name
+        val itemType = customItem.name
 
         var ifItemExists = false
         val materials = Mines.access.config.getStringList("Recipes.$recipeSet")
