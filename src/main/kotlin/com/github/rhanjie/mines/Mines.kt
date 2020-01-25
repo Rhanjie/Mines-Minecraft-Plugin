@@ -25,7 +25,7 @@ class Mines : JavaPlugin() {
 
     override fun onEnable() {
         access = this
-        version = "1.1"
+        version = "1.2"
 
         ConfigManager.loadAll()
 
@@ -79,7 +79,7 @@ class Mines : JavaPlugin() {
         val createMineCraftingsListTable =
             "CREATE TABLE IF NOT EXISTS kingdom_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
             "kingdom_id varchar(100) not null, recipe_set varchar(60), " +
-            "position_x int NOT NULL, position_y int NOT NULL, position_z int NOT NULL, taxable BOOLEAN" +
+            "position_x int NOT NULL, position_y int NOT NULL, position_z int NOT NULL, taxable BOOLEAN, " +
             "created_at DATETIME NOT NULL, last_tax_date DATETIME NOT NULL) " +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
@@ -95,6 +95,7 @@ class Mines : JavaPlugin() {
 
         manager.registerEvents(ClickBlockListener(), this)
         manager.registerEvents(CraftListener(), this)
+        manager.registerEvents(CraftCustomItemListener(), this)
         manager.registerEvents(DestroyBlockListener(), this)
         manager.registerEvents(PlayerJoinKingdomListener(), this)
         manager.registerEvents(PlayerLeaveKingdomListener(), this)

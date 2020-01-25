@@ -3,6 +3,7 @@ package com.github.rhanjie.mines.listeners
 import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.songoda.kingdoms.manager.game.GameManagement
+import nl.knokko.customitems.plugin.CustomItemsPlugin
 import org.bukkit.ChatColor
 import org.bukkit.Location
 import org.bukkit.Material
@@ -14,6 +15,7 @@ import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.inventory.InventoryType.SlotType
 import org.bukkit.event.inventory.InventoryType.WORKBENCH
+import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.inventory.ItemStack
 import java.time.Duration
 import java.time.LocalDateTime
@@ -76,18 +78,23 @@ class CraftListener: Listener {
         }
 
         val recipeSet = result.getString("recipe_set")
-        val itemType = (event.currentItem as ItemStack).type.toString()
+        var itemType = (event.currentItem as ItemStack).type.toString()
+        val customItem = CustomItemsPlugin.getInstance().set.getItem(event.currentItem)
 
-        var isMaterialsExist = false
+        if (customItem != null) {
+            itemType = customItem.name
+        }
+
+        var ifItemExists = false
         val materials = Mines.access.config.getStringList("Recipes.$recipeSet")
         for (material in materials) {
-            if (material == itemType) {
-                isMaterialsExist = true
+            if (itemType == material) {
+                ifItemExists = true
                 break
             }
         }
 
-        if (!isMaterialsExist) {
+        if (!ifItemExists) {
             player.sendMessage("${ChatColor.RED}W podanym stole rzemieślniczym nie możesz produkować danej rzeczy!")
             event.isCancelled = true
 

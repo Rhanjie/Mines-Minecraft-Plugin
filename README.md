@@ -1,5 +1,6 @@
 ## Mines
-The minecraft plugin for creating and managing mines.
+######The minecraft plugin - extender for FabledKingdoms.
+It allows to create mine regions and extends crafting tables - cooldowns and item limitations. 
 
-##### Current version:
-###### 1.0
+Current version: 1.2<br>
+Created for: Emporium
