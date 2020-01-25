@@ -51,14 +51,6 @@ class ConfigManager {
             config.addDefault("Crafting.RemoveCost", 15)
             config.addDefault("Crafting.Tax", 20)
 
-            //https://dev.bukkit.org/projects/supplies/pages/material-list
-            config.addDefault("Recipes.TestRecipe",
-                listOf("BREAD", "STICK", "SANDSTONE", "WOODEN_AXE"))
-
-            config.addDefault("Cooldown.STICK", 2)
-            config.addDefault("Cooldown.BREAD", 30)
-            config.addDefault("Cooldown.WOODEN_AXE", 30)
-
             Mines.access.saveConfig()
         }
     }
