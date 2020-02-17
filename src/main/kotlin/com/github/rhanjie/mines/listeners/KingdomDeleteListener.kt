@@ -44,7 +44,7 @@ class KingdomDeleteListener: Listener {
             val location = Location(kingdom.home_loc.world, x, y, z)
             unusedBlocksToRemove.add(location)
 
-            UsefulMethods.removeCraftingInDatabase(craftingId)
+            UsefulMethods.removeCraftingInDatabase(kingdomUuid, craftingId)
         }
 
         val regionName = "${kingdom.kingdomUuid}_mine_region"

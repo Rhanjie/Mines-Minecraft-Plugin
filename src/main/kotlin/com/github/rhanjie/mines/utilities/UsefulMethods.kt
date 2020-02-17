@@ -70,19 +70,21 @@ class UsefulMethods {
         }
 
         fun addNewCrafting(kingdomUuid: String, location: Location, recipeSet: String) {
-            val preparedStatement = databaseManager.updateQuery().setQuery(
-                "INSERT INTO kingdom_craftings (kingdom_id, recipe_set, " +
-                "position_x, position_y, position_z, taxable, created_at, last_tax_date) " +
-                "VALUES (?, ?, ?, ?, ?, true, now(), now()) " +
+            var preparedStatement = databaseManager.updateQuery().setQuery(
+                "INSERT INTO kingdom_craftings (kingdom_id, recipe_set, tax_amount, " +
+                "position_x, position_y, position_z, created_at, last_tax_date) " +
+                "VALUES (?, ?, ?, ?, ?, ?, now(), now()) " +
                 "ON DUPLICATE KEY UPDATE kingdom_id = kingdom_id;")
 
             preparedStatement ?: return
             preparedStatement.setString(1, kingdomUuid)
             preparedStatement.setString(2, recipeSet)
+            val taxAmount = plugin.config.getInt("Crafting.Tax")
+            preparedStatement.setInt(3, taxAmount)
 
-            preparedStatement.setInt(3, location.blockX)
-            preparedStatement.setInt(4, location.blockY)
-            preparedStatement.setInt(5, location.blockZ)
+            preparedStatement.setInt(4, location.blockX)
+            preparedStatement.setInt(5, location.blockY)
+            preparedStatement.setInt(6, location.blockZ)
 
             preparedStatement.execute()
         }
@@ -92,19 +94,19 @@ class UsefulMethods {
             databaseManager.updateQuery().setQuery(removeMineRegion)!!.execute()
         }
 
-        fun removeCraftingInDatabase(craftingId: Int) {
-            val reoveCraftingsFromMine = "DELETE FROM kingdom_craftings WHERE id = ${craftingId};"
-            databaseManager.updateQuery().setQuery(reoveCraftingsFromMine)!!.execute()
+        fun removeCraftingInDatabase(kingdomUuid: String, craftingId: Int) {
+            val removeCraftingsFromMine = "DELETE FROM kingdom_craftings WHERE id = $craftingId;"
+            databaseManager.updateQuery().setQuery(removeCraftingsFromMine)!!.execute()
         }
 
-        fun modifyCraftingTableTaxStatus(craftingId: Int, status: Boolean) {
-            val modifyTaxStatus = "UPDATE FROM kingdom_craftings SET taxable = $status WHERE id = ${craftingId};"
+        fun modifyCraftingTableTaxAmount(craftingId: Int, amount: Int) {
+            val modifyTaxStatus = "UPDATE kingdom_craftings SET tax_amount = $amount WHERE id = $craftingId;"
             databaseManager.updateQuery().setQuery(modifyTaxStatus)!!.execute()
         }
 
         fun checkIfAnyCraftingIsNotTaxable(kingdomUuid: String): Boolean {
             val query = databaseManager.selectQuery()
-            query.setQuery("SELECT id FROM kingdom_craftings WHERE kingdom_id = $kingdomUuid and taxable = false;")
+            query.setQuery("SELECT id FROM kingdom_craftings WHERE kingdom_id = '$kingdomUuid' AND tax_amount = 0;")
             query.execute()
 
             val resultSet = query.resultSet
@@ -166,6 +168,27 @@ class UsefulMethods {
             query.execute()
 
             return query.resultSet
+        }
+
+        fun checkIfCraftingLimitNotExceeded(kingdomId: String): Boolean {
+            val query = databaseManager.selectQuery()
+            val preparedStatement = query.setQuery(
+                """SELECT kingdom_craftings.kingdom_id FROM kingdoms_extended INNER JOIN kingdom_craftings 
+                ON kingdoms_extended.id = kingdom_craftings.kingdom_id WHERE kingdoms_extended.id = ? 
+                HAVING COUNT(kingdom_craftings.id) >= MAX(kingdoms_extended.max_crafting_table_amount)""")
+
+            preparedStatement ?: return true
+            preparedStatement.setString(1, kingdomId)
+
+            query.execute()
+
+            val result = query.resultSet
+            result ?: return true
+
+            if (!result.next())
+                return false
+
+            return true
         }
 
         fun getKingdomFromName(name: String): OfflineKingdom? {
@@ -318,7 +341,9 @@ class UsefulMethods {
                         val location = Location(kingdom.home_loc.world, x, y, z)
                         location.block.type = Material.AIR
 
-                        this.removeCraftingInDatabase(objectId)
+                        val kingdomId = kingdom.kingdomUuid.toString()
+
+                        this.removeCraftingInDatabase(kingdomId, objectId)
                     }
                 }
             }
@@ -352,8 +377,11 @@ class UsefulMethods {
                 }
 
                 val kingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]!!.kingdom
-                val tax = Mines.access.config.getInt("$prefix.Tax")
                 val owner = Bukkit.getPlayer(kingdom.king)
+                var tax = Mines.access.config.getInt("$prefix.Tax")
+
+                try { tax = resultSet.getInt("tax_amount") }
+                catch(exception: SQLException) { }
 
                 if (kingdom.resourcepoints < tax) {
                     return false
@@ -492,6 +520,14 @@ class UsefulMethods {
             }
 
             return true
+        }
+
+        fun modifyCraftingTableLimit(kingdomUuid: String, craftingLimit: Int) {
+            val modifyCraftingLimit =
+                "INSERT INTO kingdoms_extended(id, max_crafting_table_amount) VALUES ('$kingdomUuid', $craftingLimit) " +
+                "ON DUPLICATE KEY UPDATE max_crafting_table_amount = $craftingLimit;"
+
+            databaseManager.updateQuery().setQuery(modifyCraftingLimit)!!.execute()
         }
     }
 }

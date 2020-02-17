@@ -50,6 +50,7 @@ class ConfigManager {
             config.addDefault("Crafting.CreateCost", 25)
             config.addDefault("Crafting.RemoveCost", 15)
             config.addDefault("Crafting.Tax", 20)
+            config.addDefault("Crafting.MaxAmountPerKingdom", 5)
 
             Mines.access.saveConfig()
         }

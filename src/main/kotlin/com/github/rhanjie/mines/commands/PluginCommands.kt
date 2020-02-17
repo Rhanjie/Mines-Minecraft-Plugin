@@ -65,7 +65,8 @@ class PluginCommands : CommandExecutor {
             "c", "add"          -> return this.createSubCommand(player, args)
             "r", "remove"       -> return this.removeSubCommand(player, args)
             "rr", "reset"       -> return this.resetCommand(player)
-            "t", "tax"          -> return this.setTaxation(player, args)
+            "t", "tax"          -> return this.setCraftingTableTaxAmount(player, args)
+            "l", "limit"        -> return this.setCraftingTableLimit(player, args)
 
             else -> sender.sendMessage("${ChatColor.RED}Nieznana komenda!")
         }
@@ -130,7 +131,13 @@ class PluginCommands : CommandExecutor {
             append("${ChatColor.GREEN}/km reset\n")
 
             if (sender !is Player || sender.hasPermission("Mines.SetTaxationCommand"))
-                append("${ChatColor.GREEN}/km tax true/false\n")
+                append("${ChatColor.GREEN}/km tax <kwota>\n")
+
+            if (sender !is Player || sender.hasPermission("Mines.SetCraftingTableLimit"))
+                append("/km limit <nazwa_królestwa> <kwota>\n")
+
+            if (sender !is Player || sender.hasPermission("Mines.Reload"))
+                append("/km reload\n")
         }
 
         sender.sendMessage(help.toString())
@@ -423,6 +430,13 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
+        val kingdomId = kingdom.kingdomUuid.toString()
+        if (UsefulMethods.checkIfCraftingLimitNotExceeded(kingdomId)) {
+            player.sendMessage("${ChatColor.RED}Twoje królestwo ma już maksymalną ilość stołów rzemieślniczych!")
+
+            return false
+        }
+
         val otherArgs = args.drop(1)
         if (otherArgs.size != 1) {
             player.sendMessage("${ChatColor.RED}Stół rzemieślniczy musi mieć jeden zestaw recept!")
@@ -498,7 +512,7 @@ class PluginCommands : CommandExecutor {
         }
 
         val craftingId = data.getInt("id")
-        UsefulMethods.removeCraftingInDatabase(craftingId)
+        UsefulMethods.removeCraftingInDatabase(kingdomUuid.toString(), craftingId)
 
         location.block.type = Material.AIR
 
@@ -605,16 +619,16 @@ class PluginCommands : CommandExecutor {
         return true
     }
 
-    private fun setTaxation(player: Player, args: Array<out String>): Boolean {
+    private fun setCraftingTableTaxAmount(player: Player, args: Array<out String>): Boolean {
         if (!player.hasPermission("Mines.SetTaxationCommand")) {
             player.sendMessage("${ChatColor.RED}Nie masz uprawnień, aby używać tej komendy!")
 
             return false
         }
 
-        if (args.size != 2 || args[1].equals("true", true) || args[1].equals("false", true)) {
+        if (args.size != 2) {
             player.sendMessage("${ChatColor.RED}Niepoprawne argumenty!")
-            player.sendMessage("${ChatColor.RED}Użycie: \"${ChatColor.GOLD}/km tax false/true")
+            player.sendMessage("${ChatColor.RED}Użycie: \"${ChatColor.GOLD}/km tax <amount>")
 
             return false
         }
@@ -637,20 +651,61 @@ class PluginCommands : CommandExecutor {
         val craftingId = data.getInt("id")
         val kingdomUuid = data.getString("Kingdom_id")
 
-        if (UsefulMethods.checkIfAnyCraftingIsNotTaxable(kingdomUuid)) {
+        val taxAmount: Int
+        try { taxAmount = args[1].toInt() }
+        catch (exception: NumberFormatException) {
+            player.sendMessage("${ChatColor.RED} Niepoprawna kwota podatku!")
+
+            return false
+        }
+
+        if (taxAmount == 0 && UsefulMethods.checkIfAnyCraftingIsNotTaxable(kingdomUuid)) {
             player.sendMessage("${ChatColor.RED}Królestwo ma już jeden stół rzemieślniczy zwolniony z podatku!")
 
             return false
         }
 
-        val status = args[1].toBoolean()
-        UsefulMethods.modifyCraftingTableTaxStatus(craftingId, status)
-
-        when (status) {
-            true  -> player.sendMessage("${ChatColor.GREEN}Dodano podatek za ten stół rzemieślniczy!")
-            false -> player.sendMessage("${ChatColor.GREEN}Usunięto podatek za ten stół rzemieślniczy!")
-        }
+        UsefulMethods.modifyCraftingTableTaxAmount(craftingId, taxAmount)
+        player.sendMessage("${ChatColor.GREEN}Zmodyfikowano podatek za ten stół rzemieślniczy!")
 
         return true
+    }
+
+    private fun setCraftingTableLimit(player: Player, args: Array<out String>): Boolean {
+        if (!player.hasPermission("Mines.SetCraftingTableLimit")) {
+            player.sendMessage("${ChatColor.RED}Nie masz uprawnień, aby używać tej komendy!")
+
+            return false
+        }
+
+        if (args.size != 3) {
+            player.sendMessage("${ChatColor.RED}Niepoprawne argumenty!")
+            player.sendMessage("${ChatColor.RED}Użycie: \"${ChatColor.GOLD}/km limit <kingdom_name> <amount>")
+
+            return false
+        }
+
+        val kingdomName = args[1]
+        val craftingLimit: Int
+        try { craftingLimit = args[2].toInt() }
+        catch (exception: NumberFormatException) {
+            player.sendMessage("${ChatColor.RED} Niepoprawna ilość stołów rzemieślniczych!")
+
+            return false
+        }
+
+        for (kingdom in GameManagement.getKingdomManager().kingdomList.values) {
+            if (kingdom.kingdomName != kingdomName)
+                continue
+
+            val kingdomId = kingdom.kingdomUuid.toString()
+            UsefulMethods.modifyCraftingTableLimit(kingdomId, craftingLimit)
+
+            player.sendMessage("${ChatColor.GREEN}Zmodyfikowano limit stołów rzemieślniczych w królestwie $kingdomName!")
+            return true
+        }
+
+        player.sendMessage("${ChatColor.RED}Nie znaleziono królestwa o podanej nazwie!")
+        return false
     }
 }

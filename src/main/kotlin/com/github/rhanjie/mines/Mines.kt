@@ -25,7 +25,7 @@ class Mines : JavaPlugin() {
 
     override fun onEnable() {
         access = this
-        version = "1.2"
+        version = "1.3"
 
         ConfigManager.loadAll()
 
@@ -70,7 +70,7 @@ class Mines : JavaPlugin() {
             "CREATE TABLE IF NOT EXISTS mine_regions(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
             "region_name varchar(100) not null, kingdom_id varchar(40) not null, world_uuid varchar(100) NOT NULL, " +
             "center_point_x int NOT NULL, center_point_y int NOT NULL, center_point_z int NOT NULL, " +
-            "width int NOT NULL, height int NOT NULL," +
+            "width int NOT NULL, height int NOT NULL, " +
             "created_at DATETIME NOT NULL, last_tax_date DATETIME NOT NULL, " +
             "KEY kingdom_id (kingdom_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
@@ -78,12 +78,26 @@ class Mines : JavaPlugin() {
 
         val createMineCraftingsListTable =
             "CREATE TABLE IF NOT EXISTS kingdom_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "kingdom_id varchar(100) not null, recipe_set varchar(60), " +
-            "position_x int NOT NULL, position_y int NOT NULL, position_z int NOT NULL, taxable BOOLEAN, " +
+            "kingdom_id varchar(100) NOT NULL, recipe_set varchar(60), tax_amount INT, " +
+            "position_x INT NOT NULL, position_y INT NOT NULL, position_z INT NOT NULL, " +
             "created_at DATETIME NOT NULL, last_tax_date DATETIME NOT NULL) " +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createMineCraftingsListTable)!!.execute()
+
+        val createKingdomsExtendedListTable =
+            "CREATE TABLE IF NOT EXISTS kingdoms_extended(id varchar(100) NOT NULL PRIMARY KEY NOT NULL, " +
+            "max_crafting_table_amount INT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+
+        databaseManager.updateQuery().setQuery(createKingdomsExtendedListTable)!!.execute()
+
+        /*
+        SELECT kingdom_craftings.kingdom_id FROM kingdom_craftings INNER JOIN kingdoms_extended ON kingdoms_extended.id = kingdom_id WHERE kingdom_id = '21a41f2b-bd26-4864-b6c8-aec22c560792'
+        HAVING COUNT(kingdom_craftings.id) < MAX(kingdoms_extended.max_crafting_table_amount)
+
+        SELECT kingdom_craftings.kingdom_id FROM kingdoms_extended INNER JOIN kingdom_craftings ON kingdoms_extended.id = kingdom_craftings.kingdom_id WHERE kingdoms_extended.id = '21a41f2b-bd26-4864-b6c8-aec22c560792'
+        HAVING COUNT(kingdom_craftings.id) >= MAX(kingdoms_extended.max_crafting_table_amount)
+         */
     }
 
     private fun registerCommands() {
@@ -99,9 +113,11 @@ class Mines : JavaPlugin() {
         manager.registerEvents(DestroyBlockListener(), this)
         manager.registerEvents(PlayerJoinKingdomListener(), this)
         manager.registerEvents(PlayerLeaveKingdomListener(), this)
+        manager.registerEvents(KingdomCreateListener(), this)
         manager.registerEvents(KingdomDeleteListener(), this)
         manager.registerEvents(LandUnclaimListener(), this)
         manager.registerEvents(ExplosionProtectListener(), this)
+        manager.registerEvents(PlaceBlockListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {
