@@ -25,7 +25,7 @@ class Mines : JavaPlugin() {
 
     override fun onEnable() {
         access = this
-        version = "1.3"
+        version = "1.3.1"
 
         ConfigManager.loadAll()
 

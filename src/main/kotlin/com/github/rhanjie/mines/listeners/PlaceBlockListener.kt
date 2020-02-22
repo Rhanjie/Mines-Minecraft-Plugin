@@ -36,7 +36,7 @@ class PlaceBlockListener : Listener{
         val point = BlockVector3.at(location.blockX, location.blockY, location.blockZ)
         val regions = regionManager.getApplicableRegions(point).regions
 
-        if (land == null || (regions == null || regions.size == 0)) {
+        if (land.ownerUUID == null && (regions == null || regions.size == 0)) {
             event.player.sendMessage("${ChatColor.RED}Nie możesz budować na terenie neutralnym!")
             event.isCancelled = true
 
