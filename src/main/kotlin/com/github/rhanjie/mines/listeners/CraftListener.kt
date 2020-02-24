@@ -41,7 +41,14 @@ class CraftListener: Listener {
         }
 
         val player = event.whoClicked as Player
-        val block = player.getTargetBlock(null, 5)
+        var block = player.getTargetBlock(null, 5)
+
+        val playersWithOpenedCrafting = Mines.access.playersWithOpenedCrafting
+        if (playersWithOpenedCrafting.containsKey(player.uniqueId)) {
+            val location = playersWithOpenedCrafting[player.uniqueId]!!
+
+            block = location.block
+        }
 
         if (event.isShiftClick) {
             player.sendMessage("${ChatColor.RED}Musisz tworzyć przedmioty pojedynczo!")
@@ -86,7 +93,7 @@ class CraftListener: Listener {
         }
 
         var ifItemExists = false
-        val materials = Mines.access.config.getStringList("Recipes.$recipeSet")
+        val materials = Mines.access.config.getStringList("Recipes.$recipeSet.Elements")
         for (material in materials) {
             if (itemType == material) {
                 ifItemExists = true

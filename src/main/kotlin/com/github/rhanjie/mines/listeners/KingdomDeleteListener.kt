@@ -35,36 +35,34 @@ class KingdomDeleteListener: Listener {
 
         data ?: return
         while (data.next()) {
-            val craftingId = data.getInt("id")
-
             val x = data.getInt("position_x").toDouble()
             val y = data.getInt("position_y").toDouble()
             val z = data.getInt("position_z").toDouble()
 
             val location = Location(kingdom.home_loc.world, x, y, z)
             unusedBlocksToRemove.add(location)
-
-            UsefulMethods.removeCraftingInDatabase(kingdomUuid, craftingId)
         }
 
-        val regionName = "${kingdom.kingdomUuid}_mine_region"
-        data = UsefulMethods.getRegionDataByName(regionName)
+        UsefulMethods.removeAllKingdomCraftingsInDatabase(kingdomUuid)
 
+        data = UsefulMethods.getMineRegionByKingdomId(kingdomUuid)
         if (data != null && data.next()) {
+            val regionName = data.getString("region_name")
+
             val x = data.getInt("center_point_x").toDouble()
             val y = data.getInt("center_point_y").toDouble()
             val z = data.getInt("center_point_z").toDouble()
 
             val location = Location(kingdom.home_loc.world, x, y, z)
             unusedBlocksToRemove.add(location)
+
+            val instance = WorldGuard.getInstance()
+            val container = instance.platform.regionContainer
+
+            val regionsManager = container.get(world) ?: return
+            regionsManager.removeRegion(regionName)
+            UsefulMethods.removeMineFromDatabase(regionName)
         }
-
-        val instance = WorldGuard.getInstance()
-        val container = instance.platform.regionContainer
-
-        val regionsManager = container.get(world) ?: return
-        regionsManager.removeRegion(regionName)
-        UsefulMethods.removeMineFromDatabase(regionName)
 
         transaction.commit()
 

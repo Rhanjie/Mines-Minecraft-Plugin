@@ -21,17 +21,21 @@ class Mines : JavaPlugin() {
         private set
 
     val blocksToRemove = mutableListOf<Location>()
+    val playersWithOpenedCrafting = mutableMapOf<UUID, Location>()
     val playersWithCooldown = mutableMapOf<UUID, LocalDateTime>()
+    var ignoredBlocks = mutableListOf<String>()
 
     override fun onEnable() {
         access = this
-        version = "1.3.1"
+        version = "1.4.2"
 
         ConfigManager.loadAll()
 
         this.initMySQL()
         this.registerCommands()
         this.registerListeners()
+
+        ignoredBlocks = config.getStringList("NeutralAreas.IgnoredBlocks")
 
         val minute = 1200L.toInt()
         this.server.scheduler.scheduleSyncRepeatingTask(this,
@@ -43,12 +47,12 @@ class Mines : JavaPlugin() {
             Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "km clear")
         })
 
-        playersWithCooldown.clear()
-
         this.reloadConfig()
         ConfigManager.loadAll()
 
         this.initMySQL()
+
+        ignoredBlocks = config.getStringList("NeutralAreas.IgnoredBlocks")
     }
 
     private fun initMySQL() {
@@ -90,14 +94,6 @@ class Mines : JavaPlugin() {
             "max_crafting_table_amount INT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createKingdomsExtendedListTable)!!.execute()
-
-        /*
-        SELECT kingdom_craftings.kingdom_id FROM kingdom_craftings INNER JOIN kingdoms_extended ON kingdoms_extended.id = kingdom_id WHERE kingdom_id = '21a41f2b-bd26-4864-b6c8-aec22c560792'
-        HAVING COUNT(kingdom_craftings.id) < MAX(kingdoms_extended.max_crafting_table_amount)
-
-        SELECT kingdom_craftings.kingdom_id FROM kingdoms_extended INNER JOIN kingdom_craftings ON kingdoms_extended.id = kingdom_craftings.kingdom_id WHERE kingdoms_extended.id = '21a41f2b-bd26-4864-b6c8-aec22c560792'
-        HAVING COUNT(kingdom_craftings.id) >= MAX(kingdoms_extended.max_crafting_table_amount)
-         */
     }
 
     private fun registerCommands() {

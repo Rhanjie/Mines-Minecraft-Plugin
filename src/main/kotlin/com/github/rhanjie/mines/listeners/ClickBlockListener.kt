@@ -25,6 +25,8 @@ class ClickBlockListener: Listener {
         if (event.action != Action.RIGHT_CLICK_BLOCK || block == null)
             return
 
+        Mines.access.playersWithOpenedCrafting.remove(player.uniqueId)
+
         when (block.type) {
             Material.BEACON         -> this.manageClickIfBeacon(event, player, block.location)
             Material.CRAFTING_TABLE -> this.manageClickIfCraftingTable(event, player, block)
@@ -97,5 +99,7 @@ class ClickBlockListener: Listener {
 
             return
         }
+
+        Mines.access.playersWithOpenedCrafting[player.uniqueId] = block.location
     }
 }

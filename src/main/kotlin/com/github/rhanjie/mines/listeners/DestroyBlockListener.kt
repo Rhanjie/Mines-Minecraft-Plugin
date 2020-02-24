@@ -1,5 +1,6 @@
 package com.github.rhanjie.mines.listeners
 
+import com.github.rhanjie.mines.Mines
 import com.github.rhanjie.mines.utilities.UsefulMethods
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
@@ -56,6 +57,12 @@ class DestroyBlockListener: Listener {
         val regions = regionManager.getApplicableRegions(point).regions
 
         if (land.ownerUUID == null && (regions == null || regions.size == 0)) {
+            val ignoredBlocks = Mines.access.ignoredBlocks
+
+            val size = ignoredBlocks.filter { it ==  block.type.toString()}.size
+            if (size > 0)
+                return
+
             event.player.sendMessage("${ChatColor.RED}Nie możesz niszczyć bloków na terenie neutralnym!")
             event.isCancelled = true
 

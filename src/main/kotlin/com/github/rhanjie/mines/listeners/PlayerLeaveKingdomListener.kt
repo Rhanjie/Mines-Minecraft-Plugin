@@ -23,12 +23,13 @@ class PlayerLeaveKingdomListener: Listener {
 
         Bukkit.getLogger().info(kingdom.kingdomName + " vs " + event.kingdomName)
 
-        val regionName = "${kingdom.kingdomUuid}_mine_region"
-        val data = UsefulMethods.getRegionDataByName(regionName)
+        val kindomId = kingdom.kingdomUuid.toString()
+        val data = UsefulMethods.getMineRegionByKingdomId(kindomId)
         if (data == null || !data.next()) {
             return
         }
 
+        val regionName = data.getString("region_name")
         val worldUuid = data.getString("world_uuid")
         val world = Bukkit.getWorld(UUID.fromString(worldUuid))
 

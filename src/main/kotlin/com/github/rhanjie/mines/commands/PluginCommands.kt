@@ -202,10 +202,10 @@ class PluginCommands : CommandExecutor {
 
         val worldEditWorld: World = BukkitAdapter.adapt(world)
         val regionsManager = container.get(worldEditWorld) ?: return false
-        val regionName = "${kingdom.kingdomUuid}_mine_region"
 
-        //TODO: Check in database
-        if (regionsManager.hasRegion(regionName)) {
+        val kingdomId = kingdom.kingdomUuid.toString()
+        val mineRegionData = UsefulMethods.getMineRegionByKingdomId(kingdomId)
+        if (mineRegionData != null && mineRegionData.next()) {
             player.sendMessage("${ChatColor.RED}Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED}istnieje!")
 
             return false
@@ -225,7 +225,7 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        var biome: Biome? = null
+        /*var biome: Biome? = null
         if (args.size > 1) {
             val biomeType = args[1]
 
@@ -235,7 +235,41 @@ class PluginCommands : CommandExecutor {
 
                 return false
             }
+        }*/
+
+        val hintMessage = """
+            ${ChatColor.GOLD}1${ChatColor.WHITE} - Metale
+            ${ChatColor.GOLD}2${ChatColor.WHITE} - Błyskotki
+            ${ChatColor.GOLD}3${ChatColor.WHITE} - Uniwersalne
+        """.trimIndent()
+
+        if (args.size != 2) {
+            player.sendMessage("${ChatColor.RED}Musisz określić typ kopalni!")
+            player.sendMessage(hintMessage)
+
+            return false
         }
+
+        var type = 0
+        try {
+            type = args[1].toInt()
+        }
+
+        catch (exception: NumberFormatException) {
+            player.sendMessage("${ChatColor.RED}Zły typ kopalni!")
+            player.sendMessage(hintMessage)
+
+            return false
+        }
+
+        if (type < 1 || type > 3) {
+            player.sendMessage("${ChatColor.RED}Zły typ kopalni!")
+            player.sendMessage(hintMessage)
+
+            return false
+        }
+
+        type -= 1
 
         val minDistance = Mines.access.config.getInt("Mine.MinDistance")
         val maxDistance = Mines.access.config.getInt("Mine.MaxDistance")
@@ -272,6 +306,27 @@ class PluginCommands : CommandExecutor {
             }
         }
 
+        val slots = Mines.access.config.getInt("Mine.AvailableRegionSlotsPerType")
+        val prefix = Mines.access.config.getString("Mine.MineRegionPrefix")
+
+        var foundUnusedRegionName = false
+        var regionName = ""
+
+        for (i in 0..slots) {
+            if (regionsManager.hasRegion("$prefix${type}_$i"))
+                continue
+
+            regionName = "$prefix${type}_$i"
+            foundUnusedRegionName = true
+            break
+        }
+
+        if (!foundUnusedRegionName) {
+            player.sendMessage("${ChatColor.RED}Nie znaleziono wolnej nazwy na utworzenie regionu! Zgłoś ten błąd administracji")
+
+            return false
+        }
+
         val region = ProtectedCuboidRegion(regionName, firstPoint, secondPoint)
         regionsManager.addRegion(region)
 
@@ -293,10 +348,10 @@ class PluginCommands : CommandExecutor {
         region.members = playerDomain
         regionsManager.save()
 
-        if (biome != null) {
+        /*if (biome != null) {
             UsefulMethods.setBiomeOnArea(firstPointLocation, secondPointLocation, biome)
             player.sendMessage("${ChatColor.GREEN}W regionie kopalni został zmieniony biom! Zaloguj się ponownie")
-        }
+        }*/
 
         location.y += 1
         location.block.type = BEACON
@@ -336,15 +391,8 @@ class PluginCommands : CommandExecutor {
         val container = instance.platform.regionContainer
 
         val regionsManager = container.get(BukkitAdapter.adapt(world)) ?: return false
-        val regionName = "${kingdom.kingdomUuid}_mine_region"
-
-        if (!regionsManager.hasRegion(regionName)) {
-            player.sendMessage("${ChatColor.RED}Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED} nie istnieje!")
-
-            return false
-        }
-
         val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
+
         if(location.block.type != BEACON) {
             player.sendMessage("${ChatColor.RED}Musisz trzymac kursor na sercu kopalni!")
 
@@ -353,7 +401,7 @@ class PluginCommands : CommandExecutor {
 
         val data = UsefulMethods.getMineFromBeaconLocation(location)
         if (data == null || !data.next()) {
-            player.sendMessage("${ChatColor.RED}Musisz trzymac kursor na sercu kopalni!")
+            player.sendMessage("${ChatColor.RED}Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED} nie istnieje!")
 
             return false
         }
@@ -371,6 +419,8 @@ class PluginCommands : CommandExecutor {
 
             return false
         }
+
+        val regionName = data.getString("region_name")
 
         location.block.type = Material.AIR
         UsefulMethods.removeMineFromDatabase(regionName)
@@ -403,7 +453,16 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        val craftingTableCreateCost = Mines.access.config.getInt("Crafting.CreateCost")
+        val otherArgs = args.drop(1)
+        if (otherArgs.size != 1) {
+            player.sendMessage("${ChatColor.RED}Stół rzemieślniczy musi mieć jeden zestaw recept!")
+
+            return false
+        }
+
+        val recipeSet = otherArgs[0]
+        val craftingTableCreateCost = Mines.access.config.getInt("Recipes.$recipeSet.CreateCost")
+
         if (kingdom.resourcepoints < craftingTableCreateCost) {
             player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na założenie stołu rzemieślniczego! " +
                     "Potrzeba ${ChatColor.GOLD}$craftingTableCreateCost")
@@ -437,16 +496,8 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        val otherArgs = args.drop(1)
-        if (otherArgs.size != 1) {
-            player.sendMessage("${ChatColor.RED}Stół rzemieślniczy musi mieć jeden zestaw recept!")
 
-            return false
-        }
-
-        val recipeSet = otherArgs[0]
-
-        val materialsList = Mines.access.config.getStringList("Recipes.$recipeSet")
+        val materialsList = Mines.access.config.getStringList("Recipes.$recipeSet.Elements")
         if (materialsList.isEmpty()) {
             player.sendMessage("${ChatColor.RED}Nie znaleziono zestawu o nazwie ${ChatColor.WHITE}'$recipeSet'")
 
@@ -503,7 +554,7 @@ class PluginCommands : CommandExecutor {
             return false
         }
 
-        val craftingTableRemoveCost = Mines.access.config.getInt("Crafting.RemoveCost")
+        val craftingTableRemoveCost = Mines.access.config.getInt("Crafting.DefaultRemoveCost")
         if (kingdom.resourcepoints < craftingTableRemoveCost) {
             player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na usunięcie stołu rzemieślniczego! " +
                     "Potrzeba ${ChatColor.GOLD}$craftingTableRemoveCost")
@@ -512,7 +563,7 @@ class PluginCommands : CommandExecutor {
         }
 
         val craftingId = data.getInt("id")
-        UsefulMethods.removeCraftingInDatabase(kingdomUuid.toString(), craftingId)
+        UsefulMethods.removeCraftingInDatabase(craftingId)
 
         location.block.type = Material.AIR
 
@@ -556,7 +607,7 @@ class PluginCommands : CommandExecutor {
         val kingdom = kingdomPlayer.kingdom
 
         if (kingdom == null || kingdom.king != player.uniqueId) {
-            player.sendMessage("${ChatColor.RED}Nie możesz usunąć kopalni nie będąc zarządcą królestwa!")
+            player.sendMessage("${ChatColor.RED}Nie możesz zresetować kopalni nie będąc zarządcą królestwa!")
 
             return false
         }
@@ -566,13 +617,6 @@ class PluginCommands : CommandExecutor {
         val container = instance.platform.regionContainer
 
         val regionsManager = container.get(BukkitAdapter.adapt(world)) ?: return false
-        val regionName = "${kingdom.kingdomUuid}_mine_region"
-
-        if (!regionsManager.hasRegion(regionName)) {
-            player.sendMessage("${ChatColor.RED}Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED} nie istnieje!")
-
-            return false
-        }
 
         val location = player.getTargetBlock(setOf(Material.AIR, Material.GRASS), 10).location
         if(location.block.type != BEACON) {
@@ -583,7 +627,7 @@ class PluginCommands : CommandExecutor {
 
         val data = UsefulMethods.getMineFromBeaconLocation(location)
         if (data == null || !data.next()) {
-            player.sendMessage("${ChatColor.RED}Musisz trzymac kursor na sercu kopalni!")
+            player.sendMessage("${ChatColor.RED}Kopalnia krolestwa ${ChatColor.GOLD}${kingdom.kingdomName} ${ChatColor.RED} nie istnieje!")
 
             return false
         }
@@ -598,6 +642,14 @@ class PluginCommands : CommandExecutor {
         val mineResetCost = Mines.access.config.getInt("Mine.ResetCost")
         if (kingdom.resourcepoints < mineResetCost) {
             player.sendMessage("${ChatColor.RED}Zbyt mało funduszy na zresetowanie kopalni! Potrzeba ${ChatColor.GOLD}$mineResetCost")
+
+            return false
+        }
+
+        val regionName = data.getString("region_name")
+        if (!regionsManager.hasRegion(regionName)) {
+            player.sendMessage("${ChatColor.RED}Region kopalni krolestwa ${ChatColor.GOLD}" +
+                    "${kingdom.kingdomName} ${ChatColor.RED} nie istnieje! Zgłos to administratorowi!")
 
             return false
         }

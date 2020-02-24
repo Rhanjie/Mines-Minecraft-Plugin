@@ -19,19 +19,20 @@ class PlayerJoinKingdomListener: Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public fun onPlayerJoinKingdom(event: KingdomMemberJoinEvent) {
         val kingdom = event.kingdom
-        val regionName = "${kingdom.kingdomUuid}_mine_region"
         val world: World?
+
+        val kingdomId = kingdom.kingdomUuid.toString()
+        val data = UsefulMethods.getMineRegionByKingdomId(kingdomId)
+        if (data == null || !data.next()) {
+            return
+        }
+
+        val regionName = data.getString("region_name")
 
         world = if (event.kingdom.home_loc == null) {
             Bukkit.getLogger().warning("Królestwo nie posiada lokalizacji!")
 
-            val data = UsefulMethods.getRegionDataByName(regionName)
-            if (data == null || !data.next()) {
-                return
-            }
-
             val worldUuid = data.getString("world_uuid")
-
             Bukkit.getWorld(UUID.fromString(worldUuid))
         }
 

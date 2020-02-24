@@ -81,7 +81,7 @@ class CraftCustomItemListener: Listener {
         val itemType = customItem.name
 
         var ifItemExists = false
-        val materials = Mines.access.config.getStringList("Recipes.$recipeSet")
+        val materials = Mines.access.config.getStringList("Recipes.$recipeSet.Elements")
         for (material in materials) {
             if (itemType == material) {
                 ifItemExists = true

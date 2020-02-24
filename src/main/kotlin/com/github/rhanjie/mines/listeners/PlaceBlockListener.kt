@@ -1,5 +1,6 @@
 package com.github.rhanjie.mines.listeners
 
+import com.github.rhanjie.mines.Mines
 import com.sk89q.worldedit.bukkit.BukkitAdapter
 import com.sk89q.worldedit.math.BlockVector3
 import com.sk89q.worldedit.world.World
@@ -37,6 +38,12 @@ class PlaceBlockListener : Listener{
         val regions = regionManager.getApplicableRegions(point).regions
 
         if (land.ownerUUID == null && (regions == null || regions.size == 0)) {
+            val ignoredBlocks = Mines.access.ignoredBlocks
+
+            val size = ignoredBlocks.filter { it ==  block.type.toString()}.size
+            if (size > 0)
+                return
+
             event.player.sendMessage("${ChatColor.RED}Nie możesz budować na terenie neutralnym!")
             event.isCancelled = true
 

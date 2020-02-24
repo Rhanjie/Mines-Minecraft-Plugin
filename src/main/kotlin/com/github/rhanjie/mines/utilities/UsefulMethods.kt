@@ -70,7 +70,7 @@ class UsefulMethods {
         }
 
         fun addNewCrafting(kingdomUuid: String, location: Location, recipeSet: String) {
-            var preparedStatement = databaseManager.updateQuery().setQuery(
+            val preparedStatement = databaseManager.updateQuery().setQuery(
                 "INSERT INTO kingdom_craftings (kingdom_id, recipe_set, tax_amount, " +
                 "position_x, position_y, position_z, created_at, last_tax_date) " +
                 "VALUES (?, ?, ?, ?, ?, ?, now(), now()) " +
@@ -79,7 +79,7 @@ class UsefulMethods {
             preparedStatement ?: return
             preparedStatement.setString(1, kingdomUuid)
             preparedStatement.setString(2, recipeSet)
-            val taxAmount = plugin.config.getInt("Crafting.Tax")
+            val taxAmount = plugin.config.getInt("Recipes.$recipeSet.Tax")
             preparedStatement.setInt(3, taxAmount)
 
             preparedStatement.setInt(4, location.blockX)
@@ -94,8 +94,13 @@ class UsefulMethods {
             databaseManager.updateQuery().setQuery(removeMineRegion)!!.execute()
         }
 
-        fun removeCraftingInDatabase(kingdomUuid: String, craftingId: Int) {
+        fun removeCraftingInDatabase(craftingId: Int) {
             val removeCraftingsFromMine = "DELETE FROM kingdom_craftings WHERE id = $craftingId;"
+            databaseManager.updateQuery().setQuery(removeCraftingsFromMine)!!.execute()
+        }
+
+        fun removeAllKingdomCraftingsInDatabase(kingdomUuid: String) {
+            val removeCraftingsFromMine = "DELETE FROM kingdom_craftings WHERE kingdom_id = '$kingdomUuid';"
             databaseManager.updateQuery().setQuery(removeCraftingsFromMine)!!.execute()
         }
 
@@ -164,6 +169,18 @@ class UsefulMethods {
 
             preparedStatement ?: return null
             preparedStatement.setString(1, name)
+
+            query.execute()
+
+            return query.resultSet
+        }
+
+        fun getMineRegionByKingdomId(kingdomUuid: String): ResultSet? {
+            val query = databaseManager.selectQuery()
+            val preparedStatement = query.setQuery("SELECT * FROM mine_regions WHERE kingdom_id = ?")
+
+            preparedStatement ?: return null
+            preparedStatement.setString(1, kingdomUuid)
 
             query.execute()
 
@@ -288,6 +305,7 @@ class UsefulMethods {
                         val x = resultSet.getInt("center_point_x").toDouble()
                         val y = resultSet.getInt("center_point_y").toDouble()
                         val z = resultSet.getInt("center_point_z").toDouble()
+                        val regionName = resultSet.getString("region_name")
 
                         val kingdomWorld = kingdom.home_loc.world
                         val location = Location(kingdomWorld, x, y, z)
@@ -296,7 +314,6 @@ class UsefulMethods {
                         val instance = WorldGuard.getInstance()
                         val container = instance.platform.regionContainer
 
-                        val regionName = "${kingdom.kingdomUuid}_mine_region"
                         val worldEditWorld = BukkitAdapter.adapt(kingdom.home_loc.world)
                         val regionsManager = container.get(worldEditWorld) ?: return
 
@@ -341,9 +358,7 @@ class UsefulMethods {
                         val location = Location(kingdom.home_loc.world, x, y, z)
                         location.block.type = Material.AIR
 
-                        val kingdomId = kingdom.kingdomUuid.toString()
-
-                        this.removeCraftingInDatabase(kingdomId, objectId)
+                        this.removeCraftingInDatabase(objectId)
                     }
                 }
             }
@@ -378,10 +393,23 @@ class UsefulMethods {
 
                 val kingdom = kingdomsManager.kingdomList[UUID.fromString(kingdomUuid)]!!.kingdom
                 val owner = Bukkit.getPlayer(kingdom.king)
-                var tax = Mines.access.config.getInt("$prefix.Tax")
+                var tax = 0
 
-                try { tax = resultSet.getInt("tax_amount") }
-                catch(exception: SQLException) { }
+                if (table == "mine_regions") {
+                    tax = Mines.access.config.getInt("$prefix.Tax")
+                }
+
+                try {
+                    tax = resultSet.getInt("tax_amount")
+                }
+
+                catch(exception: SQLException) {
+                    if (table == "kingdom_craftings") {
+                        val recipeSet = resultSet.getString("recipe_set")
+
+                        tax = Mines.access.config.getInt("Recipes.$recipeSet.Tax")
+                    }
+                }
 
                 if (kingdom.resourcepoints < tax) {
                     return false

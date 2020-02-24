@@ -30,6 +30,10 @@ class ConfigManager {
                 Material.STONE.name, Material.GRANITE.name, Material.DIORITE.name, Material.ANDESITE.name,
                 Material.SAND.name, Material.SANDSTONE.name, Material.WATER.name, Material.LAVA.name)
 
+            val ignoredBlocks = listOf(
+                Material.GRASS.name, Material.CHORUS_FLOWER.name
+            )
+
             config.addDefault("MySQL.Hostname", "localhost")
             config.addDefault("MySQL.Port", "3306")
             config.addDefault("MySQL.Database", "fabled_kingdoms")
@@ -45,12 +49,19 @@ class ConfigManager {
             config.addDefault("Mine.ResetCost", 75)
             config.addDefault("Mine.Tax", 50)
             config.addDefault("Mine.TaxHoursTime", 1)
+            config.addDefault("Mine.AvailableRegionSlotsPerType", 30)
+            config.addDefault("Mine.MineRegionPrefix", "kingdom_mine_")
             config.addDefault("Mine.SavableBlocks", savableBlocks)
 
-            config.addDefault("Crafting.CreateCost", 25)
-            config.addDefault("Crafting.RemoveCost", 15)
-            config.addDefault("Crafting.Tax", 20)
+            config.addDefault("NeutralAreas.IgnoredBlocks", ignoredBlocks)
+
+            config.addDefault("Crafting.DefaultRemoveCost", 15)
             config.addDefault("Crafting.MaxAmountPerKingdom", 5)
+
+            //TODO: Debug
+            config.addDefault("Recipes.TestNewRecipe3.CreateCost", 1000)
+            config.addDefault("Recipes.TestNewRecipe3.Tax", 25)
+            config.addDefault("Recipes.TestNewRecipe3.Elements", listOf(1, 2, 3))
 
             Mines.access.saveConfig()
         }
