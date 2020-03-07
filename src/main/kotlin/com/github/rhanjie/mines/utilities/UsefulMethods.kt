@@ -485,7 +485,7 @@ class UsefulMethods {
                             if (savableBlocks.contains(currentMaterial.name))
                                 blocks.add("${currentMaterial.name} $amount")
 
-                            else blocks.add("${Material.STONE.name} $amount")
+                            else blocks.add("${Material.AIR.name} $amount")
 
                             currentMaterial = world.getBlockAt(x, y, z).type
                             amount = 1
