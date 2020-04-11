@@ -1,4 +1,4 @@
-package com.github.rhanjie.mines.utilities.exceptions
+package com.github.rhanjie.craftingSystem.utilities.exceptions
 
 class NotSameWorldsException constructor(message: String): Exception(message) {
 }

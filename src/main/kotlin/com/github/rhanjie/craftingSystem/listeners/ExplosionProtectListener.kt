@@ -1,4 +1,4 @@
-package com.github.rhanjie.mines.listeners
+package com.github.rhanjie.craftingSystem.listeners
 
 import org.bukkit.Material
 import org.bukkit.event.EventHandler
@@ -12,7 +12,7 @@ class ExplosionProtectListener: Listener {
         val blocks = event.blockList().toTypedArray()
 
         for (block in blocks) {
-            if (block.type == Material.CRAFTING_TABLE || block.type == Material.BEACON) {
+            if (block.type == Material.CRAFTING_TABLE) {
                 event.blockList().remove(block)
             }
         }

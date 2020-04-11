@@ -1,6 +1,6 @@
-package com.github.rhanjie.mines.utilities.database
+package com.github.rhanjie.craftingSystem.utilities.database
 
-import com.github.rhanjie.mines.Mines
+import com.github.rhanjie.craftingSystem.CraftingSystem
 import org.bukkit.Bukkit
 import java.sql.Connection
 import java.sql.DriverManager
@@ -25,11 +25,11 @@ class DatabaseManager constructor(connectionString: String, user: String, passwo
         this.password = password
     }
 
-    fun selectQuery(): Query {
+    fun selectQuery(): SelectQuery {
         return SelectQuery(this)
     }
 
-    fun updateQuery(): Query {
+    fun updateQuery(): UpdateQuery {
         return UpdateQuery(this)
     }
 
@@ -53,7 +53,7 @@ class DatabaseManager constructor(connectionString: String, user: String, passwo
 
         catch (exception: SQLException) {
             Bukkit.getLogger().severe("Couldn't connect to database! Disabling plugin...")
-            Bukkit.getPluginManager().disablePlugin(Mines.access)
+            Bukkit.getPluginManager().disablePlugin(CraftingSystem.access)
 
             exception.printStackTrace()
         }

@@ -1,4 +1,4 @@
-## Mines
+## CraftingSystem
 ######The minecraft plugin - extender for FabledKingdoms.
 It allows to create mine regions and extends crafting tables - cooldowns and item limitations. 
 

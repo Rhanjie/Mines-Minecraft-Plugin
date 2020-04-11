@@ -1,10 +1,10 @@
-name: Mines
-version: 1.4.3
+name: CraftingSystem
+version: 1.0
 author: RhAnjiE
-main: com.github.rhanjie.mines.Mines
+main: com.github.rhanjie.craftingSystem.CraftingSystem
 api-version: 1.13
-depend: [WorldEdit, WorldGuard, FabledKingdoms, CustomItems]
+depend: [WorldEdit, WorldGuard, VaultAPI, CustomItems]
 
 commands:
-  km:
+  cs:
     description: Base for plugin commands

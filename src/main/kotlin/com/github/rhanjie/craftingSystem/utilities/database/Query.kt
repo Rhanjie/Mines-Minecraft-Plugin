@@ -1,4 +1,4 @@
-package com.github.rhanjie.mines.utilities.database
+package com.github.rhanjie.craftingSystem.utilities.database
 
 import java.sql.PreparedStatement
 import java.sql.ResultSet

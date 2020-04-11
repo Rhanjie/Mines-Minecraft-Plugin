@@ -1,19 +1,19 @@
-package com.github.rhanjie.mines
+package com.github.rhanjie.craftingSystem
 
-import com.github.rhanjie.mines.commands.PluginCommands
-import com.github.rhanjie.mines.listeners.*
-import com.github.rhanjie.mines.utilities.ConfigManager
-import com.github.rhanjie.mines.utilities.UsefulMethods
-import com.github.rhanjie.mines.utilities.database.DatabaseManager
+import com.github.rhanjie.craftingSystem.commands.PluginCommands
+import com.github.rhanjie.craftingSystem.listeners.*
+import com.github.rhanjie.craftingSystem.utilities.ConfigManager
+import com.github.rhanjie.craftingSystem.utilities.UsefulMethods
+import com.github.rhanjie.craftingSystem.utilities.database.DatabaseManager
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.plugin.java.JavaPlugin
 import java.time.LocalDateTime
 import java.util.*
 
-class Mines : JavaPlugin() {
+class CraftingSystem : JavaPlugin() {
     companion object {
-        lateinit var access: Mines
+        lateinit var access: CraftingSystem
         lateinit var version: String
     }
 
@@ -23,19 +23,16 @@ class Mines : JavaPlugin() {
     val blocksToRemove = mutableListOf<Location>()
     val playersWithOpenedCrafting = mutableMapOf<UUID, Location>()
     val playersWithCooldown = mutableMapOf<UUID, LocalDateTime>()
-    var ignoredBlocks = mutableListOf<String>()
 
     override fun onEnable() {
         access = this
-        version = "1.4.3"
+        version = "1.0"
 
         ConfigManager.loadAll()
 
         this.initMySQL()
         this.registerCommands()
         this.registerListeners()
-
-        ignoredBlocks = config.getStringList("NeutralAreas.IgnoredBlocks")
 
         val minute = 1200L.toInt()
         this.server.scheduler.scheduleSyncRepeatingTask(this,
@@ -44,15 +41,13 @@ class Mines : JavaPlugin() {
 
     fun reload() {
         Bukkit.getScheduler().runTask(this, Runnable {
-            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "km clear")
+            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "cs clear")
         })
 
         this.reloadConfig()
         ConfigManager.loadAll()
 
         this.initMySQL()
-
-        ignoredBlocks = config.getStringList("NeutralAreas.IgnoredBlocks")
     }
 
     private fun initMySQL() {
@@ -70,34 +65,24 @@ class Mines : JavaPlugin() {
             return
         }
 
-        val createMineRegionsListTable =
-            "CREATE TABLE IF NOT EXISTS mine_regions(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "region_name varchar(100) not null, kingdom_id varchar(40) not null, world_uuid varchar(100) NOT NULL, " +
-            "center_point_x int NOT NULL, center_point_y int NOT NULL, center_point_z int NOT NULL, " +
-            "width int NOT NULL, height int NOT NULL, " +
-            "created_at DATETIME NOT NULL, last_tax_date DATETIME NOT NULL, " +
-            "KEY kingdom_id (kingdom_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
-
-        databaseManager.updateQuery().setQuery(createMineRegionsListTable)!!.execute()
-
         val createMineCraftingsListTable =
-            "CREATE TABLE IF NOT EXISTS kingdom_craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
-            "kingdom_id varchar(100) NOT NULL, recipe_set varchar(60), tax_amount INT, " +
-            "position_x INT NOT NULL, position_y INT NOT NULL, position_z INT NOT NULL, " +
+            "CREATE TABLE IF NOT EXISTS craftings(id int AUTO_INCREMENT NOT NULL PRIMARY KEY, " +
+            "owner_id varchar(100) NOT NULL, recipe_set varchar(60), tax_amount INT, " +
+            "world varchar(100) NOT NULL, position_x INT NOT NULL, position_y INT NOT NULL, position_z INT NOT NULL, " +
             "created_at DATETIME NOT NULL, last_tax_date DATETIME NOT NULL) " +
             "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createMineCraftingsListTable)!!.execute()
 
         val createKingdomsExtendedListTable =
-            "CREATE TABLE IF NOT EXISTS kingdoms_extended(id varchar(100) NOT NULL PRIMARY KEY NOT NULL, " +
+            "CREATE TABLE IF NOT EXISTS crafting_players(id varchar(100) NOT NULL PRIMARY KEY NOT NULL, " +
             "max_crafting_table_amount INT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         databaseManager.updateQuery().setQuery(createKingdomsExtendedListTable)!!.execute()
     }
 
     private fun registerCommands() {
-        this.getCommand("km")!!.setExecutor(PluginCommands())
+        this.getCommand("cs")!!.setExecutor(PluginCommands())
     }
 
     private fun registerListeners() {
@@ -107,13 +92,7 @@ class Mines : JavaPlugin() {
         manager.registerEvents(CraftListener(), this)
         manager.registerEvents(CraftCustomItemListener(), this)
         manager.registerEvents(DestroyBlockListener(), this)
-        manager.registerEvents(PlayerJoinKingdomListener(), this)
-        manager.registerEvents(PlayerLeaveKingdomListener(), this)
-        manager.registerEvents(KingdomCreateListener(), this)
-        manager.registerEvents(KingdomDeleteListener(), this)
-        manager.registerEvents(LandUnclaimListener(), this)
         manager.registerEvents(ExplosionProtectListener(), this)
-        manager.registerEvents(PlaceBlockListener(), this)
     }
 
     private fun isDatabaseDriverAvailable(): Boolean {
