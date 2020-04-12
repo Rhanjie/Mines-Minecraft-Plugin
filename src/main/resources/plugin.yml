@@ -3,7 +3,7 @@ version: 1.0
 author: RhAnjiE
 main: com.github.rhanjie.craftingSystem.CraftingSystem
 api-version: 1.13
-depend: [WorldEdit, WorldGuard, VaultAPI, CustomItems]
+depend: [WorldEdit, WorldGuard, Vault, CustomItems]
 
 commands:
   cs:
