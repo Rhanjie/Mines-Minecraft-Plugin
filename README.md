@@ -1,6 +1,13 @@
 ## CraftingSystem
-######The minecraft plugin - extender for FabledKingdoms.
-It allows to create mine regions and extends crafting tables - cooldowns and item limitations. 
+The plugin extends crafting tables - adds item cooldown and item limitations. 
 
-Current version: 1.2<br>
-Created for: Emporium
+Created for Emporium minecraft server
+
+##### Current version: 1.0
+
+## How to start
+Create libs directory in the main directory and put:
+
+- CustomItems.jar
+
+Then refresh gradle project and try build a jar
