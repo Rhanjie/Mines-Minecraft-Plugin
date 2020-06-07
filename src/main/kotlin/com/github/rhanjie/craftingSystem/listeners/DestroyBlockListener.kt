@@ -28,7 +28,7 @@ class DestroyBlockListener: Listener {
 
         val player = event.player
         player.sendMessage("${ChatColor.RED}Nie mozesz niszczyc stołu rzemieślniczego!")
-        player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/cs remove${ChatColor.RED}, aby usunąć.")
+        player.sendMessage("${ChatColor.RED}Użyj ${ChatColor.WHITE}/crafting remove${ChatColor.RED}, aby usunąć.")
 
         event.isCancelled = true
     }

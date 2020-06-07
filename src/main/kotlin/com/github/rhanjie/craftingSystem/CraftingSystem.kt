@@ -41,7 +41,7 @@ class CraftingSystem : JavaPlugin() {
 
     fun reload() {
         Bukkit.getScheduler().runTask(this, Runnable {
-            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "cs clear")
+            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), "crafting clear")
         })
 
         this.reloadConfig()
@@ -82,7 +82,7 @@ class CraftingSystem : JavaPlugin() {
     }
 
     private fun registerCommands() {
-        this.getCommand("cs")!!.setExecutor(PluginCommands())
+        this.getCommand("crafting")!!.setExecutor(PluginCommands())
     }
 
     private fun registerListeners() {

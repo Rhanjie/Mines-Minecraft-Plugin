@@ -45,19 +45,19 @@ class PluginCommands : CommandExecutor {
     private fun helpCommand(sender: CommandSender): Boolean {
         val help = StringBuilder().apply {
             append("--- [LISTA KOMEND] ---\n")
-            append("${ChatColor.GREEN}/cs help\n")
-            append("${ChatColor.GREEN}/cs info\n")
-            append("${ChatColor.GREEN}/cs add\n")
-            append("${ChatColor.GREEN}/cs remove\n")
+            append("${ChatColor.GREEN}/crafting help\n")
+            append("${ChatColor.GREEN}/crafting info\n")
+            append("${ChatColor.GREEN}/crafting add\n")
+            append("${ChatColor.GREEN}/crafting remove\n")
 
             if (sender !is Player || sender.hasPermission("CraftingSystem.SetTaxationCommand"))
-                append("${ChatColor.GREEN}/cs tax <kwota>\n")
+                append("${ChatColor.GREEN}/crafting tax <kwota>\n")
 
             if (sender !is Player || sender.hasPermission("CraftingSystem.SetCraftingTableLimit"))
-                append("/cs limit <nazwa_wlascicielaa> <kwota>\n")
+                append("/crafting limit <nazwa_wlascicielaa> <kwota>\n")
 
             if (sender !is Player || sender.hasPermission("CraftingSystem.Reload"))
-                append("/cs reload\n")
+                append("/crafting reload\n")
         }
 
         sender.sendMessage(help.toString())
@@ -192,7 +192,7 @@ class PluginCommands : CommandExecutor {
 
         if (args.size != 2) {
             player.sendMessage("${ChatColor.RED}Niepoprawne argumenty!")
-            player.sendMessage("${ChatColor.RED}Użycie: \"${ChatColor.GOLD}/cs tax <amount>")
+            player.sendMessage("${ChatColor.RED}Użycie: \"${ChatColor.GOLD}/crafting tax <amount>")
 
             return false
         }
@@ -244,7 +244,7 @@ class PluginCommands : CommandExecutor {
 
         if (args.size != 3) {
             player.sendMessage("${ChatColor.RED}Niepoprawne argumenty!")
-            player.sendMessage("${ChatColor.RED}Użycie: \"${ChatColor.GOLD}/cs limit <nazwa_wlasciciela> <wartosc>")
+            player.sendMessage("${ChatColor.RED}Użycie: \"${ChatColor.GOLD}/crafting limit <nazwa_wlasciciela> <wartosc>")
 
             return false
         }
